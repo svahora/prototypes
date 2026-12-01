@@ -841,7 +841,7 @@ function render() {
     S.tScreen = "home"; app.className = "app full"; app.innerHTML = `<div class="main">${homeView()}</div>`; bind(); return;
   } else {
     app.className = "app";
-    app.innerHTML = traineeRail() + `<div class="main">${({ qa: qaWait, questions, sent, feedback })[S.tScreen]()}</div>`;
+    app.innerHTML = traineeRail() + `<div class="main">${({ questions, sent, feedback })[S.tScreen]()}</div>`;
   }
   bind();
 }
@@ -889,8 +889,8 @@ function trained() {
     <div><button class="btn" data-go="home">📋 Back to your scenarios</button></div>`;
 }
 const current = () => S.calls.find((c) => c.status === "new");
-const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "locked") : c.status === "review" ? "review" : c.status === "ready" ? "ready" : c.cleared ? "cleared" : "retry";
-const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "Under review"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
+const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "locked") : c.status === "review" ? "review" : c.status === "waiting" ? "waiting" : c.status === "ready" ? "ready" : c.cleared ? "cleared" : "retry";
+const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "🎙️ Q&A with your officer"], waiting: ["p-ok", "Q&A done"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
 const timeTag = (c) => {
   const scene = c.status === "new" ? null : c.id === "chest" || c.practice ? c.scene : c.sampleScene;
   if (scene == null) return "";
@@ -916,12 +916,13 @@ function homeView() {
   const total = S.calls.length, done = S.calls.filter((c) => c.status !== "new").length, cur = current();
   const bump = S.lastDone !== undefined && S.lastDone !== done; S.lastDone = done;
   const row = (c, i) => {
-    const st = stateOf(c), complete = c.status !== "new";
+    const qaPending = S.calls.some((x) => x.status === "review"), st0 = stateOf(c), st = st0 === "current" && qaPending ? "locked" : st0, complete = c.status !== "new";
     const status = complete ? `<span class="pill ${STATE[st][0]}">${c.practice ? "Done" : STATE[st][1]}</span>` : st === "current" ? `<span class="pill p-info">Up next</span>` : `<span class="pill p-dim">🔒 Locked</span>`;
     const action = st === "current" ? (c.id === "chest" ? `<button class="btn" data-go="startChest">▶️ Start</button>` : c.practice ? `<button class="btn" data-go="startTraining">▶️ Start</button>` : `<button class="btn ghost" data-go="simulate">Mark complete (prototype)</button>`)
       : c.practice && complete ? `<button class="btn ghost" data-go="startTraining">Run again</button>`
       : c.id === "chest" && (st === "ready" || st === "cleared" || st === "retry") ? `<button class="btn ghost" data-go="feedback">See feedback</button>`
-      : st === "locked" ? `<span class="small muted">Opens after scenario ${i}</span>` : "";
+      : st === "review" ? `<button class="btn ghost" data-go="qaDone">Q&A done (prototype)</button>`
+      : st === "locked" ? `<span class="small muted">${st0 === "current" ? "Opens after your Q&A" : `Opens after scenario ${i}`}</span>` : "";
     return `<li class="chk s-${st}"><span class="box" aria-hidden="true">${complete ? "✓" : i + 1}</span>${c.img ? `<img class="thumb" src="${c.img}" alt="">` : ""}
       <div class="grow"><b>${esc(c.title)}</b><span class="small muted">${esc(c.who)}</span></div>${timeTag(c)}${status}<div class="chk-a">${action}</div></li>`;
   };
@@ -1046,14 +1047,6 @@ function handleSay(text) {
 function ecg() {
   let d = "M0 40"; for (let i = 0; i < 8; i++) { const x = i * 50; d += ` L${x + 18} 40 L${x + 21} 36 L${x + 24} 40 L${x + 27} 44 L${x + 29} 8 L${x + 31} 52 L${x + 34} 40 L${x + 40} 40 L${x + 44} 33 L${x + 48} 40 L${x + 50} 40`; }
   return `<svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--trace)" stroke-width="1.6"/></svg>`;
-}
-function qaWait() {
-  const c = chest();
-  return `<span class="pill p-info" style="align-self:flex-start">🎙️ Q&A time</span>
-    <h2>Q&A with your training officer</h2>
-    <p>Your officer will ask a few questions about how you ran ${esc(c.title.toLowerCase())}. Answer out loud, the way you'd talk it through on the job. There's no score for this part.</p>
-    <div class="card" style="max-width:640px"><b>What happens next</b><ul class="list small"><li>Your officer records the Q&A, with you knowing.</li><li>When you're done, you go on to the next scenario.</li><li>Feedback on all of today's calls comes after your last Q&A.</li></ul></div>
-    <div><button class="btn" data-go="home">Q&A done · Next scenario →</button></div>`;
 }
 function questions() {
   const i = S.qi;
@@ -1392,7 +1385,7 @@ function oFeedback() {
       <button class="btn" data-orel="1" ${S.o.released ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
 }
 const PAGES = {
-  trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-done-practice", "Practice done"], ["t-done", "Call complete"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
+  trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-done-practice", "Practice done"], ["t-done", "Call complete"], ["t-waiting", "Waiting on Q&A"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
   officer: [["o-welcome", "Welcome"], ["o-trainees", "Trainee list"], ["o-checklist", "Q&A checklist"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
@@ -1567,6 +1560,8 @@ function bindOfficer() {
 
 /* ---------- Behaviour ---------- */
 function startCall(key) {
+  /* Prototype page jumps can open a scored call directly; the practice run always comes first, so count it as done. */
+  if (key !== "training" && !S.example && S.calls[0].status === "new") Object.assign(S.calls[0], { status: "released", cleared: true, scene: 455 });
   S.showLog = false; S.sideTab = "patient";
   S.call = { key, limit: CALLS[key].limit, used: 0, phase: "scene", transStart: null, hospAt: null, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
@@ -1639,9 +1634,9 @@ function callDone() {
         <div class="donetimes"><span>⏱️ On scene <b>${fmt(sceneTime(k))}</b></span>${k.transStart != null ? `<span>🚑 Transport <b>${fmt(transTime(k))}</b></span>` : ""}</div></section>
       <section class="card doneprog">${ringHTML(done, total, S.doneFrom ?? done)}
         <div class="stack" style="gap:4px"><b>${ex ? "This was an example" : practice ? `Next: ${esc(next ? next.title : "your scenarios")}` : "Next: Q&A with your training officer"}</b>
-        <span class="small muted">${ex ? "Your own calls end the same way, then go to a Q&A with your training officer. Examples don't count toward your progress." : practice ? "This one counts. Same screen, same controls." : "They'll talk this call through with you. Feedback on today's calls comes after your last Q&A."}</span></div></section>
+        <span class="small muted">${ex ? "Your own calls end the same way, then go to a Q&A with your training officer. Examples don't count toward your progress." : practice ? "This one counts. Same screen, same controls." : "They'll talk this call through with you. Your next scenario opens after it."}</span></div></section>
     </div>
-    <div class="row">${ex ? `<button class="btn" data-go="exitCall">📋 Back to your scenarios</button><button class="btn ghost" data-go="example">Watch the example again</button>` : practice ? `<button class="btn" data-go="home">📋 Back to your scenarios</button><button class="btn ghost" data-go="startTraining">Run the practice again</button>` : `<button class="btn" data-go="toQA">Go to Q&A →</button>`}</div>
+    <div class="row">${ex ? `<button class="btn" data-go="exitCall">📋 Back to your scenarios</button><button class="btn ghost" data-go="example">Watch the example again</button>` : practice ? `<button class="btn" data-go="home">📋 Back to your scenarios</button><button class="btn ghost" data-go="startTraining">Run the practice again</button>` : `<button class="btn" data-go="home">📋 Back to your scenarios</button>`}</div>
   </div>`;
 }
 function sampleRun() {
@@ -1697,7 +1692,7 @@ function go(where) {
     case "startTraining": return startCall("training");
     case "startChest": return startCall("chest");
     case "handover": return finishCall();
-    case "toQA": S.tScreen = "qa"; return render();
+    case "qaDone": { const c = S.calls.find((x) => x.status === "review"); if (c) c.status = "waiting"; toast("Q&A done. Next scenario open."); S.tScreen = "home"; return render(); }
     case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
     case "side-patient": S.sideTab = "patient"; return render();
     case "side-log": S.sideTab = "log"; return render();
@@ -1749,7 +1744,7 @@ const T_PAGES = {
   "t-transport": () => { startCall("chest"); ["Scene safe, gloves on", "Tell me about the pain", "monitor and a BP", "Running a 12 lead", "aspirin", "get the stretcher and load the patient"].forEach(handleSay); },
   "t-done-practice": () => playThrough("training", ["Scene safe, gloves on", "What happened?", "Checking pulse and feeling in the foot", "Let's splint that ankle", "Stretcher to the truck"]),
   "t-done": () => playThrough("chest", ["Scene safe, gloves on", "Tell me about the pain", "Any medications or allergies?", "monitor and pulse ox", "Getting a blood pressure", "Running a 12 lead", "aspirin", "get the stretcher and load the patient"]),
-  "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
+  "t-waiting": () => { S.calls[0].status = "released"; S.calls[0].cleared = true; chest().status = "review"; chest().scene = chest().scene || 685; S.tScreen = "home"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
 };
 const O_PAGES = {
   "o-welcome": () => { S.o.screen = "intro"; }, "o-trainees": () => { S.o.screen = "list"; }, "o-checklist": () => { S.o.screen = "trainee"; },
