@@ -1330,7 +1330,7 @@ const O_PAGES = {
   "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; },
 };
 function route() {
-  const h = location.hash.slice(1); S.showPages = false; S.showSettings = false; S.showCosts = false; S.showLog = false;
+  const h = location.hash.slice(1); S.showPages = false; S.showCosts = false; S.showLog = false;
   if (S.call && !S.call.done && h !== "trainee") { S.call.done = true; clearInterval(tick); }
   S.example = false;
   if (h === "trainee" || T_PAGES[h]) { S.view = "trainee"; if (T_PAGES[h]) T_PAGES[h](); }
