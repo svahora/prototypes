@@ -431,6 +431,16 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .ring-t b { font: 700 24px/1 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
 .ring-t span { font-size: 11px; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .ring.bump .ring-t b { animation: bump .5s ease-out; } }
+.clockcard { flex-direction: column; align-items: stretch; gap: 10px; }
+.clockrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.phases li { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted); padding: 5px 6px; border-radius: 8px; background: var(--sunk); white-space: nowrap; }
+.phases li span { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: var(--line); color: var(--muted); flex: none; }
+.phases li.now { background: var(--accent-soft); color: var(--accent); }
+.phases li.now span { background: var(--accent); color: var(--accent-ink); }
+.phases li.done span { background: var(--ok); color: var(--surface); }
+.clock .hosp { display: block; font: 600 14px var(--mono); color: var(--ink); margin-top: 4px; }
+.restartbtn { white-space: nowrap; flex: none; }
 </style>
 
 <div class="wrap">
@@ -460,17 +470,18 @@ const S = {
   view: "trainee", tScreen: "intro", oScreen: "home", sel: "chest",
   practice: "new",
   calls: [
-    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "released", cleared: true, used: 455, type: "Practice", limit: 600, practice: true, img: "photos/practice.svg" },
-    { id: "chest", title: "Chest pain", who: "58-year-old man, pressure spreading to his arm", area: "Nichols", status: "new", type: "Cardiac", limit: 1200, img: "photos/chest.jpg" },
-    { id: "sob", title: "Short of breath", who: "80-year-old man, swollen legs", area: "Long Hill", status: "new", type: "Breathing", limit: 900, sampleUsed: 812, img: "photos/sob.svg" },
-    { id: "fall", title: "Lift assist", who: "88-year-old woman on the floor", area: "Near Route 108", status: "new", type: "Falls", limit: 600, sampleUsed: 545, img: "photos/fall.svg" },
+    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "released", cleared: true, scene: 455, type: "Practice", limit: 180, practice: true, img: "photos/practice.svg" },
+    { id: "chest", title: "Chest pain", who: "58-year-old man, pressure spreading to his arm", area: "Nichols", status: "new", type: "Cardiac", limit: 900, img: "photos/chest.jpg" },
+    { id: "sob", title: "Short of breath", who: "80-year-old man, swollen legs", area: "Long Hill", status: "new", type: "Breathing", limit: 720, sampleScene: 545, img: "photos/sob.svg" },
+    { id: "fall", title: "Lift assist", who: "88-year-old woman on the floor", area: "Near Route 108", status: "new", type: "Falls", limit: 480, sampleScene: 640, img: "photos/fall.svg" },
   ],
   call: null, qi: 0, answers: [], draft: null, final: null, edits: {}, reasons: {}, note: "", released: 6, unedited: 2, streak: 0,
 };
 
 const CALLS = {
   training: {
-    title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 600, coach: true,
+    title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 180, coach: true,
+    hospital: "You arrive at the emergency department. A nurse meets you at the door, ready for your report.",
     photo: { src: "photos/practice.svg", alt: "A boy in a blue jersey sitting on a school soccer field holding his right ankle, his coach standing beside him." },
     dispatch: "Medic 4, Priority 3. 15-year-old boy, ankle injury at the school field. Conscious and breathing.",
     arrival: "You arrive at the field. A coach waves you over. The boy is sitting on the grass holding his right ankle.",
@@ -480,17 +491,21 @@ const CALLS = {
       { id: "ask", label: "Ask what happened", cost: 0, kw: ["what happened", "how did", "happen"], reply: "\"I landed on it wrong going for a header. I heard a pop.\"" },
       { id: "cms", t: "exam", label: "Check pulse and feeling in the foot", cost: 60, kw: ["pulse", "feel", "sensation", "cms", "wiggle", "toes"], chart: ["Foot", "Pulse strong, sensation intact"], reply: "Pulse strong. He can wiggle his toes and feels your touch." },
       { id: "splint", t: "splint", label: "Splint", cost: 180, kw: ["splint"], chart: ["Treatment", "Right ankle splinted"], reply: "The ankle is splinted. He says it feels a bit better." },
+      { id: "move", t: "stretcher", label: "Stretcher to the truck", cost: 120, kw: ["stretcher", "load", "truck", "carry", "ambulance"], reply: "He's on the stretcher and in the truck." },
     ],
     coachSteps: [
       { need: "routine", text: "Type everything you say or do. Start by calling scene safety and PPE. You're checked on it every call." },
       { need: "ask", text: "Ask him what happened. Talking is free: the clock doesn't jump." },
       { need: "cms", text: "Check the pulse and feeling in his foot. Actions cost time; the list on the right shows how much." },
       { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
-      { need: "end", text: "When you're ready, give your handover to the nurse, for example \"Handing over: 15-year-old...\". That ends the call." },
+      { need: "move", text: "Get him on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
+      { need: "arrive", text: "Keep caring for him on the way. When the transport clock reaches zero, you arrive at the hospital." },
+      { need: "end", text: "Give your handoff report to the nurse, for example \"Handing over: 15-year-old with a right ankle injury...\". That ends the call." },
     ],
   },
   chest: {
-    title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 1200,
+    title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 900,
+    hospital: "You arrive at the emergency department of the hospital with the cath lab. The nurse meets you at the door, ready for your report.",
     photo: { src: "photos/chest.jpg", alt: "A man on a sofa with a fist pressed to his chest, his wife beside him; a lawnmower left mid-lawn outside and a pill bottle on the table." },
     dispatch: "Medic 4, Priority 1. 58-year-old man with chest pain. Conscious and breathing.",
     arrival: "His wife, Linda, meets you at the door. He's sitting on the couch, pale and sweaty, a hand on his chest.",
@@ -636,7 +651,7 @@ function traineeRail() {
 const TILES = [
   ["📋", "Four scenarios", "A practice run, then three calls, in order."],
   ["🗣️", "Say it out loud", "Scene safety and PPE, every call."],
-  ["⏱️", "Beat the clock", "Questions are free. Actions cost time."],
+  ["⏱️", "Mind the clock", "On scene it counts up. Transport counts down."],
 ];
 const tiles = (list) => `<div class="tiles${list.length === 3 ? " three" : ""}">${list.map(([e, t, d]) => `<div class="tile"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}</div>`;
 function intro() {
@@ -654,24 +669,24 @@ const current = () => S.calls.find((c) => c.status === "new");
 const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "locked") : c.status === "review" ? "review" : c.status === "ready" ? "ready" : c.cleared ? "cleared" : "retry";
 const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "Under review"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
 const timeTag = (c) => {
-  const used = c.id === "chest" || c.practice ? c.used : c.status !== "new" ? c.sampleUsed : null;
-  if (used == null) return `<span class="time" title="Time on the clock">⏱️ ${fmt(c.limit)}</span>`;
-  const over = used > c.limit;
-  return `<span class="time ${over ? "over" : ""}" title="Time used of the time allowed">⏱️ ${fmt(used)} <span class="muted">/ ${fmt(c.limit)}</span></span>`;
+  const scene = c.id === "chest" || c.practice ? c.scene : c.status !== "new" ? c.sampleScene : null;
+  if (scene == null) return `<span class="time" title="Transport time to the hospital">🚑 ${fmt(c.limit)}</span>`;
+  return `<span class="time" title="Time on scene">⏱️ Scene ${fmt(scene)}</span>`;
 };
 const EXAMPLE = [
   [20, "Scene safe, gloves on. One patient."], [35, "Sir, I'm with the ambulance. Tell me about the pain."], [25, "Any allergies or medications? Any erectile dysfunction medicine?"],
   [15, "Putting him on the monitor and pulse ox."], [10, "Getting a blood pressure."], [15, "Running a 12 lead."], [20, "Oxygen by nasal cannula."],
-  [15, "Giving him aspirin to chew."], [40, "Nitro under the tongue."], [50, "Starting an IV in his left arm."], [30, "Get the stretcher, let's load him."],
+  [15, "Giving him aspirin to chew."], [20, "Get the stretcher, let's load him."],
+  [40, "Nitro under the tongue."], [50, "Starting an IV in his left arm."], [60, "How's the pain now, sir?"],
 ];
 function showExample() {
   const was = S.voice; S.voice = false; S.example = true; clearInterval(tick);
   startCall("chest"); clearInterval(tick); S.call.used = 0;
   EXAMPLE.forEach(([gap, text]) => { S.call.used += gap; handleSay(text); });
-  const k = S.call; k.used += 120;
+  const k = S.call; if (k.phase === "transport") arrive(k);
   const ho = "Handing over: 58-year-old man, crushing chest pain for 25 minutes, inferior STEMI on the 12-lead. Aspirin and one nitro given, pain down from 8 to 5, BP 132 over 84, IV in the left arm.";
   k.log.push({ who: "me", text: ho }, { who: "scene", text: "The nurse takes your report and the patient. Call ended." });
-  k.events.push({ at: k.used, kind: "say", text: ho }, { at: k.used, kind: "handover", text: "Handover given, call ended" });
+  k.events.push({ at: k.used + 60, kind: "say", text: ho }, { at: k.used + 60, kind: "handover", text: "Handover given, call ended" });
   k.done = true; S.voice = was; clearInterval(tick); render();
 }
 function homeView() {
@@ -697,7 +712,7 @@ function homeView() {
     <div class="exsec"><p class="eyebrow">👀 Example</p>
       <ol class="checks"><li class="chk s-example"><span class="box" aria-hidden="true">✓</span><img class="thumb" src="photos/chest.jpg" alt="">
         <div class="grow"><b>Chest pain · completed call</b><span class="small muted">See a full call: conversation, monitor, chart and call log</span></div>
-        <span class="time">⏱️ 18:05 <span class="muted">/ 20:00</span></span><span class="pill p-dim">Example</span><div class="chk-a"><button class="btn ghost" data-go="example">👀 View</button></div></li></ol></div>
+        <span class="time">⏱️ Scene 11:25</span><span class="pill p-dim">Example</span><div class="chk-a"><button class="btn ghost" data-go="example">👀 View</button></div></li></ol></div>
     <div class="row small"><button class="linkish" data-go="intro">❔ How it works</button></div>`;
 }
 function plethSvg() {
@@ -716,15 +731,36 @@ function vitalsCard(k) {
 }
 function logCard(k) {
   const acts = k.events.filter((e) => e.kind === "act"), spent = acts.reduce((n, e) => n + e.cost, 0);
-  const icon = { dispatch: "📻", say: "🗣️", act: "⏱️", handover: "🏥" };
+  const icon = { dispatch: "📻", say: "🗣️", act: "⏱️", phase: "🚑", handover: "🏥" };
   const rows = k.events.slice().reverse().map((e) => `<li class="ev ev-${e.kind}"><span class="t">${fmt(e.at)}</span><span class="i" aria-hidden="true">${icon[e.kind]}</span><span class="x">${esc(e.text)}</span>${e.kind === "act" ? `<b class="c">${costTxt(e.cost)}</b>` : ""}</li>`).join("");
   return `<section class="logcard">
-    <div class="logsum"><div><b>${fmt(k.used)}</b><span>on the clock</span></div><div><b>${fmt(spent)}</b><span>spent on ${acts.filter((e) => e.cost).length} actions</span></div></div>
+    <div class="logsum"><div><b>${fmt(sceneTime(k))}</b><span>on scene</span></div><div><b>${fmt(spent)}</b><span>spent on ${acts.filter((e) => e.cost).length} actions</span></div></div>
     <ol class="evs">${rows}</ol></section>`;
 }
+const PHASES = [["scene", "On scene"], ["transport", "Transport"], ["hospital", "At hospital"]];
+const sceneTime = (k) => (k.transStart != null ? k.transStart : k.used);
+const transTime = (k) => (k.transStart == null ? 0 : (k.hospAt != null ? k.hospAt : k.used) - k.transStart);
+const transLeft = (k) => k.limit - transTime(k);
+const TRANSPORT = /\b(transport(ing)?|en route|let'?s go|leaving|head(ing)? (out|to the hospital)|go to the hospital)\b/i;
+function startTransport(k) {
+  if (k.phase !== "scene") return; k.phase = "transport"; k.transStart = k.used;
+  k.events.push({ at: k.used, kind: "phase", text: "Left scene, transport started" });
+  k.log.push({ who: "scene", text: `You pull away from the scene. The hospital is ${fmt(k.limit)} out.` });
+}
+function arrive(k) {
+  if (k.phase !== "transport") return; k.phase = "hospital"; k.hospAt = k.transStart + k.limit; k.used = Math.max(k.used, k.hospAt);
+  k.events.push({ at: k.hospAt, kind: "phase", text: "Arrived at the hospital" });
+  k.log.push({ who: "scene", text: CALLS[k.key].hospital });
+}
+function clockHTML(k) {
+  if (k.phase === "hospital") return `<small>Handoff report</small><span class="hosp">Scene ${fmt(sceneTime(k))} · Transport ${fmt(transTime(k))}</span>`;
+  if (k.phase === "transport") return `<small>Arriving in</small>${fmt(Math.max(0, transLeft(k)))}`;
+  return `<small>Time on scene</small>${fmt(k.used)}`;
+}
+const clockCls = (k) => (k.phase === "transport" && transLeft(k) < 60 ? "low" : "");
 function callView() {
-  const k = S.call, c = CALLS[k.key], left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 && !S.example ? "low" : "";
-  const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || !k.did[s.need]) : null;
+  const k = S.call, c = CALLS[k.key];
+  const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || (s.need === "arrive" ? k.phase !== "hospital" : !k.did[s.need])) : null;
   const chart = [...c.chart, ...k.chart];
   const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
   return `<div class="callwrap">
@@ -740,10 +776,11 @@ function callView() {
         <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
         ${step && !S.example ? `<div class="coach bottom"><b>🎓 Coach</b><span>${esc(step.text)}</span></div>` : ""}
         ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Open the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
-        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. Give your handover to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
+        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. At the hospital, give your handoff report to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
-        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock">${S.example ? `<small>Call complete · time used</small>${fmt(k.used)}<span class="of"> / ${fmt(k.limit)}</span>` : `<small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}`}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach || S.example ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</section>
+        <section class="sidecard clockcard"><ol class="phases">${PHASES.map(([id, name], i) => { const idx = PHASES.findIndex((x) => x[0] === k.phase); return `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"><span>${i < idx ? "✓" : i + 1}</span>${name}</li>`; }).join("")}</ol>
+          <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach || S.example || k.phase === "hospital" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</div></section>
         ${vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
     </div></div>`;
@@ -755,9 +792,13 @@ function handleSay(text) {
   k.log.push({ who: "me", text }); const from = k.log.length;
   k.events.push({ at: k.used, kind: "say", text });
   queueMicrotask(() => speakLines(k.log.slice(from).filter((m) => m.who !== "me")));
+  if (HANDOVER.test(text) && k.phase !== "hospital") { k.log.push({ who: "scene", text: k.phase === "scene" ? "You're still on scene. Give your handoff report when you reach the hospital." : "You're still on the way. Give your handoff report when you arrive." }); return render(); }
   if (HANDOVER.test(text)) { k.events.push({ at: k.used, kind: "handover", text: "Handover given, call ended" }); k.log.push({ who: "scene", text: "The nurse takes your report and the patient. Call ended." }); render(); return setTimeout(finishCall, 900); }
   const hits = c.actions.filter((a) => !(a.cost && k.did[a.id]) && a.kw.some((w) => new RegExp(w, "i").test(low)));
-  if (!hits.length) { const list = CHATTER[k.key]; k.log.push({ who: "scene", text: list[(k.log.length >> 1) % list.length] }); return render(); }
+  if (!hits.length) {
+    if (k.phase === "scene" && TRANSPORT.test(text)) { startTransport(k); return render(); }
+    const list = CHATTER[k.key]; k.log.push({ who: "scene", text: list[(k.log.length >> 1) % list.length] }); return render();
+  }
   let total = 0, names = [];
   hits.forEach((a) => {
     k.events.push({ at: k.used, kind: "act", text: a.label, cost: a.cost });
@@ -765,7 +806,9 @@ function handleSay(text) {
     if (a.vitals) k.vitals.push({ at: k.used, v: a.vitals });
     if (!(a.id in k.at)) { k.at[a.id] = k.used; k.order.push(a.id); if (a.chart) k.chart.push(...(Array.isArray(a.chart[0]) ? a.chart : [a.chart])); }
     k.log.push({ who: "scene", text: a.reply, cost: a.cost });
+    if (a.t === "stretcher") startTransport(k);
   });
+  if (k.phase === "transport" && transLeft(k) <= 0) arrive(k);
   render();
   if (total) { const f = $("#flash"); if (f) { f.textContent = costTxt(total) + " · " + names.join(", "); f.classList.remove("show"); void f.offsetWidth; f.classList.add("show"); } }
 }
@@ -828,7 +871,6 @@ function makeDraft() {
   if (d.ecg && at.ecg <= 600) strengths.push("You got the 12-lead early and saw the ST elevation."); else if (d.ecg) improve.push("The 12-lead came late. On chest pain, get it in the first 10 minutes."); else improve.push("No 12-lead. On chest pain it's the test that decides where he goes.");
   if (d.asa) strengths.push("Aspirin went in early.");
   if (!askedFirst) improve.push("Treatment started before you'd asked about his pain. Assess first, then treat.");
-  if (k.used > k.limit) improve.push("You ran " + fmt(k.limit - k.used).slice(1) + " over the clock. Look at what took the time.");
   const routineN = routine.filter((r) => r.ok).length, clinicalN = clinical.filter((r) => r.ok).length;
   return { routine, clinical, critical, routineN, clinicalN, cleared: routineN === routine.length && !critical.length && clinicalN >= 4,
     strengths: [strengths[0] || "You stayed with the call to the end.", strengths[1] || ""], improve: [improve[0] || "Keep the same order next time.", improve[1] || ""],
@@ -884,7 +926,7 @@ function reviewView() {
       ${changed ? `<div class="reasons" role="group" aria-label="Why this change">${REASONS.map((r) => `<button data-reason="${key}|${r}" aria-pressed="${S.reasons[key] === r}">${r}</button>`).join("")}</div>` : ""}</div>`;
   };
   return `<div class="row"><div class="grow"><p class="eyebrow">Review · Trainee A</p><h2>Chest pain</h2></div>
-      <span class="pill ${k.used > k.limit ? "p-warn" : "p-dim"}">${k.used > k.limit ? fmt(k.limit - k.used) + " over" : fmt(k.used) + " of " + fmt(k.limit)}</span>
+      <span class="pill p-info">On scene ${fmt(sceneTime(k))}</span><span class="pill p-dim">Transport ${fmt(transTime(k))}</span>
       <span class="pill p-dim">Routine ${d.routineN}/${d.routine.length}</span><span class="pill p-dim">Clinical ${d.clinicalN}/${d.clinical.length}</span>${d.critical.length ? `<span class="pill p-crit">Critical error</span>` : ""}</div>
     <div class="cols">
       <div class="stack" style="gap:16px">
@@ -905,13 +947,14 @@ function reviewView() {
 /* ---------- Behaviour ---------- */
 function startCall(key) {
   S.showLog = false;
-  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
+  S.call = { key, limit: CALLS[key].limit, used: 0, phase: "scene", transStart: null, hospAt: null, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
   speakLines(S.call.log);
   tick = setInterval(() => {
-    if (!S.call || S.call.done) return; S.call.used += 1;
-    const el = $("#clock"); if (!el) return; const left = S.call.limit - S.call.used;
-    el.className = "clock " + (left < 0 ? "over" : left < 180 ? "low" : ""); el.innerHTML = `<small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}`;
+    const k = S.call; if (!k || k.done || k.phase === "hospital") return; k.used += 1;
+    if (k.phase === "transport" && transLeft(k) <= 0) { arrive(k); if (S.tScreen === "call") render(); return; }
+    const el = $("#clock"); if (!el) return;
+    el.className = "clock " + clockCls(k); el.innerHTML = clockHTML(k);
   }, 1000);
   render();
 }
@@ -931,12 +974,12 @@ function toast(t) {
 }
 function finishCall() {
   const k = S.call; k.done = true; clearInterval(tick);
-  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, used: k.used }); S.tScreen = "home"; return render(); }
+  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, scene: sceneTime(k) }); S.tScreen = "home"; return render(); }
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; S.qi = 0; S.answers = [];
-  chest().used = k.used; chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "questions"; render();
+  chest().scene = sceneTime(k); chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "questions"; render();
 }
 function sampleRun() {
-  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [], vitals: [] };
+  S.call = { key: "chest", limit: 900, used: 1500, phase: "hospital", transStart: 600, hospAt: 1500, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [], vitals: [] };
   [["routine", 15], ["ask", 60], ["monitor", 140], ["o2", 200], ["iv", 340], ["ntg", 420], ["bp", 500], ["ecg", 720], ["asa", 800], ["move", 1300]].forEach(([a, t]) => { S.call.did[a] = true; S.call.at[a] = t; S.call.order.push(a); });
   S.answers = ["Looked like a heart attack, he was pale and sweaty with crushing pain.", "I wanted him comfortable fast so I did oxygen and the IV, then the 12-lead.", "Around 12 minutes. It showed an inferior MI so I knew he needed the cath lab.", "The closest hospital with a cath lab.", "Stop the nitro, lay him flat, fluids, and keep watching his pressure."];
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; chest().status = "review";
@@ -992,7 +1035,7 @@ function go(where) {
       S.restartArm = false; S.call.done = true; startCall(S.call.key); toast("Scenario restarted"); return;
     }
     case "simulate": { const c = current(); Object.assign(c, { status: "released", cleared: true, score: c.id === "sob" ? "8 of 10" : "9 of 10" }); S.sel = current() ? current().id : c.id; S.tScreen = "home"; return render(); }
-    case "skip": S.call.used += 300; toast("−5:00  demo jump"); return render();
+    case "skip": S.call.used += 300; if (S.call.phase === "transport" && transLeft(S.call) <= 0) arrive(S.call); toast("−5:00  demo jump"); return render();
     case "nextQ": { const v = ($("#ans").value || "").trim(); if (!v) { $("#ansErr").hidden = false; return; } S.answers[S.qi] = v; if (S.qi < QUESTIONS.length - 1) { S.qi++; return render(); } S.tScreen = "sent"; return render(); }
     case "openReview": S.oScreen = "review"; return render();
     case "officerHome": S.oScreen = "home"; return render();
