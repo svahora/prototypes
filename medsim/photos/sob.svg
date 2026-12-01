@@ -28,17 +28,16 @@
   <rect x="320" y="290" width="210" height="60" rx="14" fill="#7E4A3C"/>
   <!-- man sitting upright, leaning forward, hands on knees -->
   <path d="M370 300 Q360 230 400 208 L452 208 Q488 232 478 300 Z" fill="#8DB3D6"/>
-  <path d="M392 222 Q356 262 372 312" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
-  <path d="M462 222 Q496 262 482 312" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
-  <!-- thighs -->
-  <path d="M380 312 L330 330 M470 312 L520 332" stroke="#4E5B6B" stroke-width="34" stroke-linecap="round"/>
-  <circle cx="368" cy="314" r="11" fill="#E2B595"/><circle cx="486" cy="314" r="11" fill="#E2B595"/>
-  <!-- lower legs, swollen ankles on footstool -->
+  <!-- legs together, both angled the same way, hands on knees -->
   <rect x="300" y="380" width="250" height="40" rx="14" fill="#5E352B"/>
-  <path d="M332 330 L318 372 M518 332 L534 372" stroke="#4E5B6B" stroke-width="30" stroke-linecap="round"/>
-  <ellipse cx="318" cy="374" rx="24" ry="16" fill="#E2B595"/>
-  <ellipse cx="536" cy="374" rx="24" ry="16" fill="#E2B595"/>
-  <rect x="290" y="368" width="54" height="16" rx="8" fill="#3B5876"/><rect x="510" y="368" width="54" height="16" rx="8" fill="#3B5876"/>
+  <path d="M398 306 L428 334 M452 306 L484 334" stroke="#4E5B6B" stroke-width="34" stroke-linecap="round"/>
+  <path d="M428 334 L446 372 M484 334 L502 372" stroke="#4E5B6B" stroke-width="30" stroke-linecap="round"/>
+  <ellipse cx="448" cy="374" rx="24" ry="16" fill="#E2B595"/>
+  <ellipse cx="504" cy="374" rx="24" ry="16" fill="#E2B595"/>
+  <rect x="420" y="368" width="54" height="16" rx="8" fill="#3B5876"/><rect x="476" y="368" width="54" height="16" rx="8" fill="#3B5876"/>
+  <path d="M392 222 Q366 270 414 326" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M462 222 Q494 270 474 326" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <circle cx="418" cy="330" r="11" fill="#E2B595"/><circle cx="476" cy="330" r="11" fill="#E2B595"/>
   <!-- head -->
   <circle cx="426" cy="180" r="34" fill="#E2B595"/>
   <path d="M392 172 Q396 140 426 142 Q458 142 460 172 Q452 158 426 156 Q402 158 392 172 Z" fill="#CFCFCF"/>
