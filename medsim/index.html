@@ -583,6 +583,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .iconbtn { width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; line-height: 1; display: grid; place-items: center; padding: 0; }
 .iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--sunk); }
 .iconrow .iconbtn { flex: 1; }
+.iconbtn.labeled { width: auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .fixedpop { position: fixed; right: auto; z-index: 30; max-height: calc(100vh - 140px); overflow-y: auto; }
 .journeys { align-items: stretch; }
 .jcol .journey { flex: 1; }
@@ -992,7 +993,7 @@ function callView() {
       <aside class="side">
         ${S.example || k.done ? "" : `<section class="sidecard clockcard">
           <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<div class="clockact"><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>
-            <div class="iconrow">${TTS ? `<button class="iconbtn" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}" title="${S.voice ? "Voice on" : "Voice off"}">${S.voice ? "🔊" : "🔇"}</button>` : ""}</div></div>`}</div></section>`}
+            <div class="iconrow">${TTS ? `<button class="iconbtn labeled" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}"><span aria-hidden="true">${S.voice ? "🔊" : "🔇"}</span><span>${S.voice ? "Voice on" : "Voice off"}</span></button>` : ""}</div></div>`}</div></section>`}
         <div class="seg sidetabs" role="group" aria-label="Show"><button data-go="side-patient" aria-pressed="${tab === "patient"}">🩺 Patient</button><button data-go="side-log" aria-pressed="${tab === "log"}">📝 Call log · ${k.events.length}</button></div>
         ${tab === "log" ? `<section class="sidecard sidelog" id="sideLog"><h4>📝 Call log${tourOn(LOG_SEL) ? " · example" : ""}</h4>${logCard(tourOn(LOG_SEL) ? EXAMPLE_LOG : k)}</section>`
           : monitorFor(k) + `<section class="sidecard chartcard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
