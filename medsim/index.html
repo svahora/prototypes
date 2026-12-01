@@ -372,6 +372,9 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .msg.radio { align-self: flex-start; text-align: left; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--ink); font-family: var(--mono); font-size: 13px; max-width: 78%; }
 .msg .from { display: block; font: 700 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); margin-bottom: 4px; }
 .coach.bottom { margin: 0 18px 10px; }
+.clockcard { padding: 16px; gap: 6px; }
+.clockcard .flash { position: static; min-height: 16px; margin-top: 2px; }
+.restartbtn { padding: 7px 14px; font-size: 13px; }
 </style>
 
 <div class="wrap">
@@ -629,8 +632,7 @@ function callView() {
   return `<div class="callwrap">
     <div class="callbar">
       <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
-      <div class="cb-r">${c.coach ? "" : `<button class="demo" style="color:#8FA0AE" data-go="skip">Demo: jump 5 min</button>`}${TTS ? `<button class="barbtn" data-go="voice" aria-pressed="${S.voice}">${S.voice ? "🔊 Voice on" : "🔇 Voice off"}</button>` : ""}<button class="barbtn" id="restartBtn" data-go="restart">↺ Restart</button>
-        <div class="costwrap"><button class="barbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
+      <div class="cb-r">${c.coach ? "" : `<button class="demo" style="color:#8FA0AE" data-go="skip">Demo: jump 5 min</button>`}${TTS ? `<button class="barbtn" data-go="voice" aria-pressed="${S.voice}">${S.voice ? "🔊 Voice on" : "🔇 Voice off"}</button>` : ""}<div class="costwrap"><button class="barbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
         ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div></div>
     </div>
     <div class="playgrid">
@@ -640,7 +642,7 @@ function callView() {
         <form class="say${DICT ? " voicefirst" : ""}" id="sayForm"><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. Give your handover to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
-        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div></section>
+        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button></section>
         <section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>
       </aside>
     </div></div>`;
