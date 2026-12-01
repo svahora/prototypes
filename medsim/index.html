@@ -645,7 +645,7 @@ const S = {
   view: "trainee", tScreen: "intro", oScreen: "home", sel: "chest",
   practice: "new",
   calls: [
-    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "released", cleared: true, scene: 455, type: "Practice", limit: 180, practice: true, img: "photos/practice.svg" },
+    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "new", scene: null, type: "Practice", limit: 180, practice: true, img: "photos/practice.svg" },
     { id: "chest", title: "Chest pain", who: "58-year-old man, pressure spreading to his arm", area: "Nichols", status: "new", type: "Cardiac", limit: 900, img: "photos/chest.jpg" },
     { id: "sob", title: "Short of breath", who: "80-year-old man, swollen legs", area: "Long Hill", status: "new", type: "Breathing", limit: 720, sampleScene: 545, img: "photos/sob.svg" },
     { id: "fall", title: "Lift assist", who: "88-year-old woman on the floor", area: "Near Route 108", status: "new", type: "Falls", limit: 480, sampleScene: 640, img: "photos/fall.svg" },
@@ -877,7 +877,7 @@ const current = () => S.calls.find((c) => c.status === "new");
 const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "locked") : c.status === "review" ? "review" : c.status === "ready" ? "ready" : c.cleared ? "cleared" : "retry";
 const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "Under review"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
 const timeTag = (c) => {
-  const scene = c.id === "chest" || c.practice ? c.scene : c.status !== "new" ? c.sampleScene : null;
+  const scene = c.status === "new" ? null : c.id === "chest" || c.practice ? c.scene : c.sampleScene;
   if (scene == null) return `<span class="time" title="Transport time to the hospital">🚑 ${fmt(c.limit)}</span>`;
   return `<span class="time" title="Time on scene">⏱️ Scene ${fmt(scene)}</span>`;
 };
@@ -1583,7 +1583,7 @@ function toast(t) {
 function finishCall() {
   const k = S.call; k.done = true; clearInterval(tick);
   const doneNow = () => S.calls.filter((c) => c.status !== "new").length;
-  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, scene: sceneTime(k) }); S.doneFrom = Math.max(0, doneNow() - 1); S.tScreen = "done"; return render(); }
+  if (k.key === "training") { S.doneFrom = doneNow(); Object.assign(S.calls[0], { status: "released", cleared: true, scene: sceneTime(k) }); S.tScreen = "done"; return render(); }
   S.doneFrom = doneNow();
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; S.qi = 0; S.answers = [];
   chest().scene = sceneTime(k); chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "done"; render();
