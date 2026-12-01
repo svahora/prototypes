@@ -671,7 +671,7 @@ const CALLS = {
     coachSteps: [
       { need: "routine", text: "Type everything you say or do. Start by calling scene safety and PPE. You're checked on it every call." },
       { need: "ask", text: "Ask what happened. Talking doesn't take time: the clock doesn't jump." },
-      { need: "cms", text: "Check the pulse and feeling in the injured foot. Actions cost time; the list on the right shows how much." },
+      { need: "cms", text: "Check the pulse and feeling in the injured foot. Actions cost time; you see how much in the conversation." },
       { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
       { need: "move", text: "Get the patient on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
       { need: "arrive", text: "Keep caring for the patient on the way. You arrive when the clock reaches zero, or say \"we've arrived\" (or tap Skip to arrival) to get there sooner." },
@@ -992,7 +992,7 @@ function callView() {
       <aside class="side">
         ${S.example || k.done ? "" : `<section class="sidecard clockcard">
           <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<div class="clockact"><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>
-            <div class="iconrow">${TTS ? `<button class="iconbtn" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}" title="${S.voice ? "Voice on" : "Voice off"}">${S.voice ? "🔊" : "🔇"}</button>` : ""}<button class="iconbtn" id="costBtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-label="What takes time" title="What takes time">⏱️</button></div></div>`}</div></section>`}
+            <div class="iconrow">${TTS ? `<button class="iconbtn" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}" title="${S.voice ? "Voice on" : "Voice off"}">${S.voice ? "🔊" : "🔇"}</button>` : ""}</div></div>`}</div></section>`}
         <div class="seg sidetabs" role="group" aria-label="Show"><button data-go="side-patient" aria-pressed="${tab === "patient"}">🩺 Patient</button><button data-go="side-log" aria-pressed="${tab === "log"}">📝 Call log · ${k.events.length}</button></div>
         ${tab === "log" ? `<section class="sidecard sidelog" id="sideLog"><h4>📝 Call log${tourOn(LOG_SEL) ? " · example" : ""}</h4>${logCard(tourOn(LOG_SEL) ? EXAMPLE_LOG : k)}</section>`
           : monitorFor(k) + `<section class="sidecard chartcard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
@@ -1404,7 +1404,6 @@ const TOUR = [
   [".clockcard .clockbox", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
   ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
   ['[data-go="voice"]', "🔊 Voice", "Reads the call out loud: dispatch, what's happening on scene, and what the patient and bystanders say. Tap to turn it off or back on."],
-  ["#costBtn", "⏱️ What takes time", "Each action has a set time cost, the same on every call. Tap here to see the list."],
   [".sidetabs", "🩺 Patient or call log", "Switch the side panel between your patient (monitor and chart) and the call log."],
   [".mon", "🩺 Monitor", "Appears once you attach the monitor and pulse ox: heart rhythm, heart rate, oxygen, blood pressure and CO2, with live traces. This is an example; on a call it shows your patient's numbers."],
   [".side .chartcard", "📋 Chart", "Fills in as you learn things: the complaint, the history, vitals and what you've given."],
