@@ -1052,8 +1052,6 @@ function officerRail() {
         ? `<button class="btn wide ${S.o.step === 4 ? "" : "ghost"}" data-ostep="4">📝 Open feedback</button>`
         : `<button class="btn wide" data-ofb="1" ${done && S.o.fb !== "generating" ? "" : "disabled"}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>
            <span class="small muted">${done ? "Uses every call and its Q&A." : "Unlocks after the last Q&A."}</span>`}</div>` : ""}
-    <div class="xpwrap">${S.o.showXP ? `<div class="stack xppanel">${xpCard("q")}${xpCard("f")}<p class="small muted">Every approval, rejection and rating you give earns XP and makes the next suggestions better.</p></div>` : ""}
-      <button class="btn ghost wide" data-oxp="1" aria-expanded="${!!S.o.showXP}">🧠 AI learning · Lv ${lv("q")} · Lv ${lv("f")}</button></div>
   </aside>`;
 }
 const TRAINEES = [
@@ -1130,6 +1128,7 @@ function settingsMenu() {
       <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
       <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
       <a class="setlink" href="#">⇄ Back to choose a journey</a>
+      ${S.view === "officer" ? `<h4>🧠 AI learning</h4>${xpCard("q")}${xpCard("f")}<p class="small muted">Your approvals, rejections and ratings earn XP and improve the next suggestions.</p>` : ""}
       ${list.length ? `<h4>Pages</h4><div class="setpages">${list.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div>` : ""}
     </div>` : ""}</div>`;
 }
