@@ -1161,7 +1161,7 @@ function xpModal() {
 }
 function settingsMenu() {
   const dark = isDark(), list = PAGES[S.view] || [];
-  return `<div class="costwrap"><button class="themebtn" data-go="settings" aria-label="Settings" aria-expanded="${!!S.showSettings}" title="Settings">⚙️</button>
+  return `<div class="costwrap" data-setwrap="1"><button class="themebtn" data-go="settings" aria-label="Settings" aria-expanded="${!!S.showSettings}" title="Settings">⚙️</button>
     ${S.showSettings ? `<div class="costpop setpop" role="dialog" aria-label="Settings">
       <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
       <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
@@ -1359,6 +1359,9 @@ function setTheme(t) {
 }
 try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
+document.addEventListener("click", (e) => {
+  if (S.showSettings && !(e.target.closest && e.target.closest("[data-setwrap]"))) { S.showSettings = false; render(); }
+});
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings || S.showXP)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; S.showXP = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
