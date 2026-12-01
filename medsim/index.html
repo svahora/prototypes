@@ -441,6 +441,38 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .phases li.done span { background: var(--ok); color: var(--surface); }
 .clock .hosp { display: block; font: 600 14px var(--mono); color: var(--ink); margin-top: 4px; }
 .restartbtn { white-space: nowrap; flex: none; }
+.ostep { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ostep button { width: 100%; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--sunk); border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; color: var(--muted); text-align: left; }
+.ostep span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: 12px; flex: none; }
+.ostep .now button { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.ostep .now span { background: var(--accent); color: var(--accent-ink); }
+.ostep .done span { background: var(--ok); color: var(--surface); }
+.qsec, .fcard { border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.qcard { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); flex-wrap: wrap; }
+.qcard p { margin: 0 0 4px; font-weight: 500; }
+.qcard.ok { border-color: var(--ok); background: var(--ok-soft); }
+.qcard.no { opacity: .75; }
+.qcard.no p { text-decoration: line-through; }
+.qbtns { display: flex; gap: 6px; flex: none; }
+.slimq { padding: 7px 12px; font-size: 13px; }
+.rej { border-color: var(--crit) !important; color: var(--crit) !important; }
+.ofoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
+.ofoot > span { margin-right: auto; color: var(--muted); font-size: 14px; }
+.asked { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; cursor: pointer; }
+.asked input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--ok); }
+.reccard { border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--sunk); }
+.recdot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.reccard.rec { border-color: var(--crit); }
+.reccard.rec .recdot { background: var(--crit); }
+@media (prefers-reduced-motion: no-preference) { .reccard.rec .recdot { animation: micpulse 1.2s ease-in-out infinite; } }
+.reccard.done .recdot { background: var(--ok); }
+.rectime { font: 700 22px var(--mono); font-variant-numeric: tabular-nums; }
+.stopbtn { background: var(--crit); color: #fff; }
+.cols.tight { gap: 16px; }
+.evrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 10px; }
+.evrow > span { margin-right: auto; }
+.evnote { min-height: 60px; }
+.fcard.overall { border-color: var(--accent); }
 </style>
 
 <div class="wrap">
@@ -586,8 +618,11 @@ function browserTTS() {
   if (window.claude && window.claude.use) { try { [DICT, TTS] = await Promise.all([claude.use("dictation"), claude.use("tts")]); } catch (_) {} }
   else { DICT = browserDictation(); TTS = browserTTS(); }
   if (DICT) {
-    DICT.onPartial(({ text }) => { const i = $("#sayInput"); if (i) i.value = dictBase + text; });
-    DICT.onFinal(({ text }) => { dictBase += text + " "; const i = $("#sayInput"); if (i) i.value = dictBase; });
+    DICT.onPartial(({ text }) => { if (S.view === "officer") return; const i = $("#sayInput"); if (i) i.value = dictBase + text; });
+    DICT.onFinal(({ text }) => {
+      if (S.view === "officer" && S.o.rec.state === "rec") { S.o.rec.text += (S.o.rec.text ? " " : "") + text; const t = $("#qaText"); if (t) t.value = S.o.rec.text; return; }
+      dictBase += text + " "; const i = $("#sayInput"); if (i) i.value = dictBase;
+    });
     DICT.onState(({ state, reason }) => {
       const was = S.listening; S.listening = state === "listening" || state === "starting";
       if (was !== S.listening && S.tScreen === "call") {
@@ -620,7 +655,7 @@ function render() {
   const app = $("#app");
   if (S.view === "officer") {
     app.className = "app";
-    app.innerHTML = officerRail() + `<div class="main">${S.oScreen === "review" && S.draft && chest().status === "review" ? reviewView() : rosterView()}</div>`;
+    app.innerHTML = officerRail() + `<div class="main">${officerMain()}</div>`; bind(); bindOfficer(); return;
   } else if (S.tScreen === "call") {
     app.className = "app full"; app.innerHTML = callView();
   } else if (S.tScreen === "trained" || S.tScreen === "intro") {
@@ -832,7 +867,7 @@ function sent() {
     <h2>Chest pain is with your training officer.</h2>
     <p>Feedback usually comes back within a day. You don't have to wait.</p>
     <div class="row"><button class="btn" data-go="home">Back to your scenarios</button><button class="btn ghost" data-go="startChest">Try this scenario again</button></div>
-    <p class="muted small">Switch to Training officer at the top to review this call.</p>`;
+    `;
 }
 function feedback() {
   const f = S.final; chest().status = "released";
@@ -879,70 +914,144 @@ function makeDraft() {
 }
 
 /* ---------- Officer ---------- */
+/* ---------- Training officer: day review (questions, Q&A, feedback) ---------- */
+const DAY = [
+  { id: "chest", title: "Chest pain", img: "photos/chest.jpg", scene: "6:40", transport: "15:00", routine: "3/3", clinical: "5/6", critical: 0,
+    qs: [
+      ["You gave nitro before the 12-lead was back. What were you weighing when you made that call?", "Order of nitro, blood pressure and 12-lead"],
+      ["What on the 12-lead changed where you took him?", "Destination reasoning for a STEMI"],
+      ["You started the IV in the truck instead of on scene. Was that planned?", "Scene time strategy"],
+      ["If his pressure had dropped to 90 after the nitro, what would you have done next?", "Backup plan if he gets worse"],
+      ["What made this a Priority 1 transport for you?", "Transport priority"],
+    ],
+    worked: ["Called scene safety and PPE, then went straight to the pain history.", "12-lead done at 4:45 and read correctly as an inferior STEMI.", "Loaded him at 6:40 and gave nitro and started the IV in the truck, which kept scene time short."],
+    qa: ["Explained he held nitro until he had a blood pressure, and named the inferior heart attack as the reason to be careful.", "Unsure what he'd do if the pressure dropped: said \"stop the nitro\" but not what he'd do next."] },
+  { id: "sob", title: "Short of breath", img: "photos/sob.svg", scene: "9:05", transport: "12:00", routine: "3/3", clinical: "4/6", critical: 0,
+    qs: [
+      ["What told you this was fluid on the lungs and not asthma?", "How he formed his impression"],
+      ["Why did you sit him upright before anything else?", "Positioning as a first treatment"],
+      ["What would have made you start CPAP?", "Treatment criteria"],
+    ],
+    worked: ["Sat him upright first and got a full set of vitals.", "Spent 9:05 on scene, most of it on history before any treatment."],
+    qa: ["Explained the fluid picture well: swollen legs, crackles, sleeping on stacked pillows.", "Hesitated on CPAP and wasn't sure of the service's criteria."] },
+  { id: "fall", title: "Lift assist", img: "photos/fall.svg", scene: "7:20", transport: "8:00", routine: "2/3", clinical: "3/5", critical: 0,
+    qs: [
+      ["What did you check before deciding it was safe to lift her?", "Injury check before lifting"],
+      ["Why do you think she fell?", "Looking for the cause, not just the fall"],
+    ],
+    worked: ["Checked her for injuries before lifting and asked how she fell.", "Didn't ask why she fell (dizziness, new medicines), and skipped the full set of vitals."],
+    qa: ["Said he'd \"lift her and go\" if she declined transport, so the refusal process and fall-risk check were missed."] },
+];
+const DAY_OVERALL = ["Strength across the day: the routine is said on every call, and he gets to the key test (12-lead, vitals) faster.", "Recurring gap: the backup plan. In all three Q&As he struggled to say what he'd do if the patient got worse.", "Scene time is improving: 9:05, then 7:20, then 6:40.", "Focus for next time: one call where the patient gets worse, then ask him to talk through his backup plan before he acts."];
+const SAMPLE_QA = "Q: You gave nitro before the 12-lead was back. What were you weighing?\nA: I had a pressure of 148, he wasn't on any ED meds, and the pain was bad. I wanted to get ahead of it. Looking back I'd have waited the extra minute for the 12-lead.\n\nQ: If his pressure had dropped to 90 after the nitro, what would you have done?\nA: Stop the nitro. Then... lay him flat I guess. I'm not sure what else.\n\nQ: What told you this was fluid and not asthma?\nA: The swollen legs, crackles at the bases, and his wife said he's been sleeping in the chair.\n\nQ: What did you check before lifting her?\nA: Her hips and her head. I didn't really ask why she fell.";
+const QREASONS = ["Not relevant", "Already clear from the call", "Leading", "Clinically off", "Too long", "Other"];
+const FREASONS = ["Inaccurate", "Missed something", "Too harsh", "Too soft", "Not actionable", "Other"];
+S.o = { step: 1, q: {}, qr: {}, custom: [], asked: {}, rec: { state: "idle", secs: 0, text: "" }, ev: {}, er: {}, en: {}, sent: false, released: false, qm: { ok: 41, n: 58 }, fm: { ok: 23, n: 31 } };
+let recTick = null;
+const qid = (d, i) => d.id + ":" + i;
+const approvedQs = () => [...DAY.flatMap((d) => d.qs.map((q, i) => ({ d, q: q[0], id: qid(d, i) }))).filter((x) => S.o.q[x.id] === "ok"), ...S.o.custom.map((t, i) => ({ d: { title: "Your question" }, q: t, id: "c:" + i }))];
+
 function officerRail() {
-  const waiting = chest().status === "review";
+  const st = ["Follow-up questions", "Q&A recording", "Feedback"];
   return `<aside class="rail">
-    <div><p class="eyebrow">Training officer</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">Your trainees</b></div>
+    <div><p class="eyebrow">Training officer</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">Today's review</b></div>
     <nav class="stack" style="gap:4px">
-      <button class="navbtn" data-go="officerHome" aria-current="${S.oScreen !== "review"}">Trainee A</button>
-      <button class="navbtn" disabled style="opacity:.6">Trainee B <span class="pill p-dim">Training</span></button>
+      <button class="navbtn" aria-current="true">Trainee A <span class="pill p-info">3 calls</span></button>
+      <button class="navbtn" disabled style="opacity:.6">Trainee B <span class="pill p-dim">Practice</span></button>
     </nav>
-    <div class="stack"><p class="eyebrow">To review</p>
-      ${waiting ? `<button class="navbtn" data-go="openReview" aria-current="${S.oScreen === "review"}">Trainee A · Chest pain <span class="pill p-info">Review</span></button>`
-        : `<p class="small muted">Nothing waiting.</p><button class="btn ghost" data-go="sampleRun">Fill with a sample run</button>`}
+    <div class="stack"><p class="eyebrow">Steps</p>${st.map((x, i) => `<button class="navbtn" data-ostep="${i + 1}" aria-current="${S.o.step === i + 1}">${i + 1}. ${x}</button>`).join("")}</div>
+    <div class="stack small"><p class="eyebrow">Learning</p>
+      <div>Question suggestions approved<div class="meter"><i style="width:${Math.round((S.o.qm.ok / S.o.qm.n) * 100)}%"></i></div><span class="muted">${S.o.qm.ok} of ${S.o.qm.n}</span></div>
+      <div>Feedback rated accurate<div class="meter"><i style="width:${Math.round((S.o.fm.ok / S.o.fm.n) * 100)}%"></i></div><span class="muted">${S.o.fm.ok} of ${S.o.fm.n}</span></div>
     </div>
+    <a class="linkish small" href="#trainee">← Trainee view</a>
   </aside>`;
 }
-function rosterView() {
-  const c = chest(), pct = Math.round((S.unedited / S.released) * 100);
-  return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A</p><h2>${S.calls.filter((x) => !x.practice && x.status !== "new").length} of 3 scenarios complete</h2></div><span class="pill p-dim">1 h 12 min practice this week</span></div>
+function oStepper() {
+  return `<ol class="ostep">${["Follow-up questions", "Q&A recording", "Feedback and evaluation"].map((x, i) => `<li class="${S.o.step === i + 1 ? "now" : S.o.step > i + 1 ? "done" : ""}"><button data-ostep="${i + 1}"><span>${S.o.step > i + 1 ? "✓" : i + 1}</span>${x}</button></li>`).join("")}</ol>`;
+}
+function oQuestions() {
+  const all = DAY.flatMap((d) => d.qs.map((_, i) => qid(d, i))), ok = all.filter((x) => S.o.q[x] === "ok").length + S.o.custom.length, no = all.filter((x) => S.o.q[x] === "no").length;
+  const card = (d, q, i) => { const id = qid(d, i), v = S.o.q[id];
+    return `<div class="qcard ${v || ""}"><div class="grow"><p>${esc(q[0])}</p><span class="small muted">Why ask: ${esc(q[1])}</span>
+      ${v === "no" ? `<div class="reasons" role="group" aria-label="Why reject">${QREASONS.map((r) => `<button data-qr="${id}|${r}" aria-pressed="${S.o.qr[id] === r}">${r}</button>`).join("")}</div>` : ""}</div>
+      <div class="qbtns"><button class="btn ${v === "ok" ? "" : "ghost"} slimq" data-q="${id}|ok" aria-pressed="${v === "ok"}">✓ Approve</button><button class="btn ghost slimq ${v === "no" ? "rej" : ""}" data-q="${id}|no" aria-pressed="${v === "no"}">✕ Reject</button></div></div>`; };
+  return `<div class="row"><div class="grow"><p class="eyebrow">Step 1 · Trainee A · 3 calls today</p><h2>Suggested follow-up questions</h2>
+      <p class="muted">Questions to ask at the end to understand his strategy. Approve the ones you'll ask. Your choices train the question suggestions.</p></div></div>
+    ${DAY.map((d) => `<section class="qsec"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3><span class="small muted">Scene ${d.scene} · Transport ${d.transport} · Routine ${d.routine} · Clinical ${d.clinical}</span></div></div>
+      ${d.qs.map((q, i) => card(d, q, i)).join("")}</section>`).join("")}
+    <section class="qsec"><h3>Add your own</h3>${S.o.custom.map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
+      <form class="say" id="addQ" style="padding:0;border:0"><input id="addQIn" placeholder="Type a question to ask" autocomplete="off" aria-label="Your question"><button class="btn ghost" type="submit">Add</button></form></section>
+    <div class="ofoot"><span>${ok} approved · ${no} rejected</span><button class="btn" data-ostep="2" ${ok ? "" : "disabled"}>Next: Q&A recording →</button></div>`;
+}
+function oRecord() {
+  const qs = approvedQs(), r = S.o.rec;
+  return `<div><p class="eyebrow">Step 2 · Trainee A</p><h2>Q&A recording</h2><p class="muted">Ask your approved questions. The recording goes back to Medic Sim to sharpen the review and feedback.</p></div>
     <div class="cols">
-      <div class="stack" style="gap:16px">
-        <div class="card"><h3>Weaknesses</h3>
-          <div class="row"><span class="grow">Assessing before treating</span><span class="pill p-ok">Improving</span></div>
-          <div class="row"><span class="grow">Scene time on cardiac calls</span><span class="pill p-warn">Still struggling</span></div>
-          <div class="row"><span class="grow">Radio report order</span><span class="pill p-dim">From your notes</span></div>
-          <button class="demo">Add a weakness</button></div>
-        <div class="ai"><span class="pill p-dim" style="align-self:flex-start">AI summary · from the calls in the table</span>
-          <p>Routine is now said on every call. Getting to the patient before treating has improved since the first call. Time on scene is still long; most of it goes to tasks done one at a time instead of handed to the partner.</p></div>
-      </div>
-      <div class="stack" style="gap:16px">
-        <div class="tablewrap"><table><thead><tr><th>Call</th><th class="n">Runs</th><th class="n">Scores</th><th class="n">Time</th></tr></thead><tbody>
-          <tr><td>Short of breath</td><td class="n">2</td><td class="n">6 → 8 of 10</td><td class="n">22:40 → 17:10</td></tr>
-          <tr><td>Lift assist</td><td class="n">1</td><td class="n">9 of 10</td><td class="n">11:05</td></tr>
-          <tr><td>Chest pain</td><td class="n">${c.status === "new" ? 0 : 1}</td><td class="n">${c.status === "ready" || c.status === "released" ? S.final.clinicalN + " of " + S.final.clinical.length : c.status === "review" ? "Under review" : "–"}</td><td class="n">${S.call && S.call.done ? fmt(S.call.used).replace("+", "") : "–"}</td></tr>
-        </tbody></table></div>
-        <div class="card"><div class="row"><b class="grow">Feedback learning</b><span class="small muted">Style guide v3</span></div>
-          <div class="meter"><i style="width:${pct}%"></i></div>
-          <p class="small muted">${S.unedited} of ${S.released} drafts released without edits. Your edits teach the next draft.</p></div>
-      </div>
+      <div class="stack"><h3>Your questions</h3>${qs.length ? qs.map((x) => `<label class="asked"><input type="checkbox" data-asked="${x.id}" ${S.o.asked[x.id] ? "checked" : ""}><span><span class="small muted">${esc(x.d.title)}</span><br>${esc(x.q)}</span></label>`).join("") : `<p class="muted">No questions approved yet.</p><button class="btn ghost" data-ostep="1">Back to questions</button>`}</div>
+      <div class="stack"><div class="reccard ${r.state}">
+          <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
+          <button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="1">${r.state === "rec" ? "■ Stop recording" : r.state === "done" ? "● Record again" : "● Start Q&A recording"}</button>
+          <p class="small muted">${DICT ? "Your mic records the conversation and writes it out below." : "In this prototype the transcript is filled with a sample when you stop."}</p></div>
+        <label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea id="qaText" style="min-height:220px">${esc(r.text)}</textarea></label>
+        <div class="ofoot"><span class="small muted">${r.text ? "Ready to send." : "Record the Q&A first."}</span><button class="btn" data-osend="1" ${r.text && r.state !== "rec" ? "" : "disabled"}>Send to Medic Sim →</button></div></div>
     </div>`;
 }
-function reviewView() {
-  const d = S.draft, k = S.call;
-  const orig = { s0: d.strengths[0], s1: d.strengths[1], i0: d.improve[0], i1: d.improve[1] };
-  const fld = (key, label) => {
-    const cur = S.edits[key] ?? orig[key], changed = cur.trim() !== String(orig[key]).trim();
-    return `<div class="field"><label for="f-${key}">${label}</label><textarea id="f-${key}" data-edit="${key}">${esc(cur)}</textarea>
-      ${changed ? `<div class="reasons" role="group" aria-label="Why this change">${REASONS.map((r) => `<button data-reason="${key}|${r}" aria-pressed="${S.reasons[key] === r}">${r}</button>`).join("")}</div>` : ""}</div>`;
+function oFeedback() {
+  const evRow = (id) => { const v = S.o.ev[id];
+    return `<div class="evrow"><span class="small muted">Is this feedback right?</span><button class="btn slimq ${v === "up" ? "" : "ghost"}" data-ev="${id}|up" aria-pressed="${v === "up"}">👍 Accurate</button><button class="btn ghost slimq ${v === "down" ? "rej" : ""}" data-ev="${id}|down" aria-pressed="${v === "down"}">👎 Needs work</button></div>
+      ${v === "down" ? `<div class="reasons" role="group" aria-label="What's wrong">${FREASONS.map((r) => `<button data-er="${id}|${r}" aria-pressed="${S.o.er[id] === r}">${r}</button>`).join("")}</div><textarea class="evnote" data-en="${id}" placeholder="What should it have said?">${esc(S.o.en[id] || "")}</textarea>` : ""}`; };
+  const rated = Object.keys(S.o.ev).length;
+  return `<div class="row"><div class="grow"><p class="eyebrow">Step 3 · Trainee A · from the calls and the Q&A</p><h2>Feedback and evaluation</h2>
+      <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
+    ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
+    ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
+        <div class="row" style="gap:6px"><span class="pill p-info">Scene ${d.scene}</span><span class="pill p-dim">Transport ${d.transport}</span><span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span>${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
+      <div class="cols tight"><div><b class="small">How he worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div><b class="small">What the Q&A showed</b><ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+      ${evRow(d.id)}</section>`).join("")}
+    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${evRow("day")}</section>
+    <p class="err" id="evErr" hidden>Pick what's wrong for each piece marked "Needs work".</p>
+    <div class="ofoot"><span>${rated} of ${DAY.length + 1} rated</span>
+      <button class="btn ghost" data-oeval="1" ${rated && !S.o.sent ? "" : "disabled"}>${S.o.sent ? "Evaluation sent" : "Send evaluation"}</button>
+      <button class="btn" data-orel="1" ${S.o.released ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
+}
+function officerMain() { return oStepper() + (S.o.step === 1 ? oQuestions() : S.o.step === 2 ? oRecord() : oFeedback()); }
+function toggleRec() {
+  const r = S.o.rec;
+  if (r.state === "rec") {
+    r.state = "done"; clearInterval(recTick);
+    if (DICT && DICT.active()) DICT.stop().catch(() => {});
+    if (!r.text.trim()) r.text = SAMPLE_QA;
+    return render();
+  }
+  r.state = "rec"; r.secs = 0; clearInterval(recTick);
+  recTick = setInterval(() => { r.secs += 1; const t = $("#recTime"); if (t) t.textContent = fmt(r.secs); }, 1000);
+  if (DICT) { if (TTS) TTS.stop(); DICT.start().catch(() => {}); }
+  render();
+}
+function bindOfficer() {
+  document.querySelectorAll("[data-ostep]").forEach((b) => (b.onclick = () => {
+    if (S.o.step === 1 && +b.dataset.ostep > 1 && !S.o.qCounted) { const v = Object.values(S.o.q).filter(Boolean); S.o.qm.n += v.length; S.o.qm.ok += v.filter((x) => x === "ok").length; S.o.qCounted = true; }
+    S.o.step = +b.dataset.ostep; render();
+  }));
+  document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.q.split("|"); const was = S.o.q[id]; S.o.q[id] = was === v ? undefined : v; render(); }));
+  document.querySelectorAll("[data-qr]").forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.qr.split("|"); S.o.qr[id] = r; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+  const aq = $("#addQ"); if (aq) aq.onsubmit = (e) => { e.preventDefault(); const v = $("#addQIn").value.trim(); if (!v) return; S.o.custom.push(v); render(); };
+  document.querySelectorAll("[data-asked]").forEach((c) => (c.onchange = () => { S.o.asked[c.dataset.asked] = c.checked; }));
+  const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = toggleRec;
+  const qt = $("#qaText"); if (qt) qt.oninput = () => { S.o.rec.text = qt.value; const sb = document.querySelector("[data-osend]"); if (sb) sb.disabled = !qt.value.trim() || S.o.rec.state === "rec"; };
+  const sb = document.querySelector("[data-osend]"); if (sb) sb.onclick = () => { S.o.step = 3; toast("Q&A sent to Medic Sim"); render(); };
+  document.querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.ev.split("|"); S.o.ev[id] = v; S.o.sent = false; render(); }));
+  document.querySelectorAll("[data-er]").forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.er.split("|"); S.o.er[id] = r; const e = $("#evErr"); if (e) e.hidden = true; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+  document.querySelectorAll("[data-en]").forEach((t) => (t.oninput = () => { S.o.en[t.dataset.en] = t.value; }));
+  const ev = document.querySelector("[data-oeval]"); if (ev) ev.onclick = () => {
+    const downs = Object.keys(S.o.ev).filter((k) => S.o.ev[k] === "down");
+    if (downs.some((k) => !S.o.er[k])) { $("#evErr").hidden = false; return; }
+    S.o.fm.n += Object.keys(S.o.ev).length; S.o.fm.ok += Object.keys(S.o.ev).length - downs.length; S.o.sent = true;
+    toast("Evaluation sent: " + downs.length + " correction" + (downs.length === 1 ? "" : "s")); render();
   };
-  return `<div class="row"><div class="grow"><p class="eyebrow">Review · Trainee A</p><h2>Chest pain</h2></div>
-      <span class="pill p-info">On scene ${fmt(sceneTime(k))}</span><span class="pill p-dim">Transport ${fmt(transTime(k))}</span>
-      <span class="pill p-dim">Routine ${d.routineN}/${d.routine.length}</span><span class="pill p-dim">Clinical ${d.clinicalN}/${d.clinical.length}</span>${d.critical.length ? `<span class="pill p-crit">Critical error</span>` : ""}</div>
-    <div class="cols">
-      <div class="stack" style="gap:16px">
-        ${d.critical.length ? `<div class="crit-box"><b>Critical error flagged</b><br>${d.critical.map(esc).join("<br>")}</div>` : ""}
-        <div class="card"><h3>What he did</h3><div class="transcript">${k.order.map((a) => `<div><span>${fmt(k.at[a])}</span>${esc(CALLS.chest.actions.find((x) => x.id === a).label)}</div>`).join("") || '<p class="small muted">No actions taken.</p>'}</div></div>
-        <div class="card"><h3>His answers</h3>${S.answers.map((a, i) => `<p class="small"><span class="muted">${esc(QUESTIONS[i])}</span><br>${esc(a)}</p>`).join("") || '<p class="small muted">Not answered yet.</p>'}</div>
-      </div>
-      <div class="stack" style="gap:14px">
-        <div class="row"><h3 class="grow">AI draft</h3><span class="pill p-dim">Edit anything</span></div>
-        ${fld("s0", "Went well")}${fld("s1", "Went well")}${fld("i0", "Work on next")}${fld("i1", "Work on next")}
-        <div class="field"><label for="note">Your note to him</label><textarea id="note" placeholder="Optional, in your own words">${esc(S.note)}</textarea></div>
-        <p class="err" id="relErr" hidden>Pick a reason for each change before releasing.</p>
-        <div><button class="btn" data-go="release">Release to Trainee A</button></div>
-      </div>
-    </div>`;
+  const rl = document.querySelector("[data-orel]"); if (rl) rl.onclick = () => { S.o.released = true; toast("Released to Trainee A"); render(); };
 }
 
 /* ---------- Behaviour ---------- */
@@ -1059,6 +1168,9 @@ setTheme();
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog)) { S.showCosts = false; S.showLog = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
+const route = () => { S.view = location.hash === "#officer" ? "officer" : "trainee"; render(); };
+window.addEventListener("hashchange", route);
+if (location.hash === "#officer") S.view = "officer";
 render();
 </script>
 
