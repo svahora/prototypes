@@ -47,6 +47,20 @@ button { cursor: pointer; }
 .app.inscroll > .main, .app.inscroll > .rail { overflow-y: auto; min-height: 0; }
 .rail { background: var(--sunk); border-right: 1px solid var(--line); padding: 22px 18px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .main { padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.checks .chk.s-todo .box { background: none; border-color: var(--line); color: var(--muted); }
+.chk .pillrow { gap: 6px; margin-top: 6px; }
+.chk .pillrow .pill { font-size: 11px; padding: 2px 8px; }
+.chk.fresh { border-color: var(--ok); }
+.addt, .linkcard { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.linkcard input { font: 500 14px var(--mono); }
+.barpills { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.oqa .convo .log { gap: 12px; }
+.oqa .convo .log h3 { margin: 0 0 2px; }
+.oqa .side .reccard { background: var(--surface); }
+.rectime.big { font: 700 40px/1 var(--mono); font-variant-numeric: tabular-nums; text-align: center; padding: 4px 0; }
+.txcard { flex: 1; min-height: 220px; }
+.txcard textarea { flex: 1; min-height: 180px; resize: none; }
+.exend { display: flex; justify-content: flex-end; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
 .donehead { display: flex; gap: 18px; align-items: flex-start; }
 .donehead h2 { margin: 2px 0 4px; }
@@ -765,10 +779,11 @@ function render() {
   }
   if (S.view === "officer") {
     /* Officer pages scroll inside the frame, like the trainee call. Keep the scroll spot on re-render of the same page. */
-    const old = $("#app .main"), keep = old && app.dataset.okey === location.hash ? old.scrollTop : 0;
-    app.className = "app inscroll"; app.dataset.okey = location.hash;
-    app.innerHTML = officerRail() + `<div class="main">${officerMain()}</div>`; bind(); bindOfficer();
-    $("#app .main").scrollTop = keep; return;
+    const key = S.o.screen + ":" + S.o.step, old = $("#app [data-keepscroll]"), keep = old && app.dataset.okey === key ? old.scrollTop : 0;
+    const qa = S.o.screen === "review" && S.o.step <= DAY.length;
+    app.className = qa ? "app full" : "app full inscroll"; app.dataset.okey = key;
+    app.innerHTML = qa ? oRound(DAY[S.o.step - 1]) : `<div class="main" data-keepscroll="1">${officerMain()}</div>`; bind(); bindOfficer();
+    const nw = $("#app [data-keepscroll]"); if (nw) nw.scrollTop = keep; return;
   } else if (S.tScreen === "call") {
     app.className = "app full"; app.innerHTML = callView();
   } else if (S.tScreen === "done" && S.call) {
@@ -831,7 +846,7 @@ const EXAMPLE = [
   [40, "Nitro under the tongue."], [50, "Starting an IV in the left arm."], [60, "How's the pain now, sir?"],
 ];
 function showExample() {
-  const was = S.voice; S.voice = false; S.example = true; clearInterval(tick);
+  const was = S.voice; S.voice = false; S.example = true; S.exScroll = 0; clearInterval(tick);
   startCall("chest"); clearInterval(tick); S.call.used = 0;
   EXAMPLE.forEach(([gap, text]) => { S.call.used += gap; handleSay(text); });
   const k = S.call; if (k.phase === "transport") arrive(k);
@@ -928,7 +943,7 @@ function callView() {
       <section class="convo" aria-label="Conversation">
         <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
         ${step && !S.example ? `<div class="coach bottom"><b>🎓 Coach</b><span class="grow">${esc(step.text)}</span><button class="linkish small" data-go="tour">Show me around</button></div>` : ""}
-        ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Switch to the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
+        ${S.example ? `<div class="exend"><button class="btn" data-go="exDone">✅ See call complete →</button></div>` : ""}
         <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
@@ -1122,36 +1137,50 @@ function addXP(k, n, key) {
   const after = Math.floor(S.o.xp[k] / XP_LEVEL);
   toast(after > before ? `🎉 ${AIS[k][0].slice(3)} reached level ${after + 1}` : `+${n} XP · ${AIS[k][0].slice(3)}`);
 }
-function officerRail() {
-  const inReview = S.o.screen === "review", done = allDone();
-  const lv = (k) => Math.floor(S.o.xp[k] / XP_LEVEL) + 1;
-  return `<aside class="rail">
-    ${inReview ? `<button class="btn ghost topbtn backbtn" data-oscreen="list">← All trainees</button>` : ""}
-    <div><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">${inReview ? "Trainee A" : "Your trainees"}</b></div>
-    ${inReview ? `<nav class="stack" style="gap:6px" aria-label="Q&A checklist"><div class="row"><p class="eyebrow grow">Q&A checklist</p><span class="qcount">${DAY.filter((d) => S.o.done[d.id]).length}/${DAY.length} completed</span></div>
-      ${DAY.map((d, i) => `<button class="qchk ${S.o.done[d.id] ? "done" : ""}" data-ostep="${i + 1}" aria-current="${S.o.step === i + 1}"><span class="qbox" aria-hidden="true">${S.o.done[d.id] ? "✓" : ""}</span><span class="grow">${d.title} Q&A</span>${S.o.step === i + 1 ? `<span class="pill p-info">Now</span>` : ""}</button>`).join("")}</nav>
-      
-      <div class="stack" style="gap:6px">${S.o.fb === "ready"
-        ? `<button class="btn wide ${S.o.step === 4 ? "" : "ghost"}" data-ostep="4">📝 Open feedback</button>`
-        : `<button class="btn wide" data-ofb="1" ${S.o.fb !== "generating" ? "" : "disabled"}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>
-           <span class="small muted">${done ? "Uses every call and its Q&A." : "Works now; Q&As you haven't sent yet won't be included."}</span>`}</div>` : ""}
-  </aside>`;
-}
 const TRAINEES = [
-  { name: "Trainee A", ini: "A", sub: "3 calls today · practice done", pill: ["p-ok", "Review ready"], open: true },
-  { name: "Trainee B", ini: "B", sub: "Practice run only", pill: ["p-info", "In progress"] },
-  { name: "Trainee C", ini: "C", sub: "Hasn't started", pill: ["p-dim", "Not started"] },
+  { name: "Trainee A", ini: "A", sub: "3 calls today · practice done", pill: ["p-ok", "Review ready"], open: true, link: "medicsim.app/join/a7k2qp" },
+  { name: "Trainee B", ini: "B", sub: "Practice run only", pill: ["p-info", "In progress"], link: "medicsim.app/join/b3x9mw" },
+  { name: "Trainee C", ini: "C", sub: "Hasn't started", pill: ["p-dim", "Not started"], link: "medicsim.app/join/c8r4tz" },
 ];
 function oList() {
-  return `<div><h2>Your trainees</h2><p class="muted">Pick a trainee to review today's calls.</p></div>
-    <ol class="checks">${TRAINEES.map((t) => `<li class="chk ${t.open ? "s-current" : "s-locked"}"><span class="avatar" aria-hidden="true">${t.ini}</span>
-      <div class="grow"><b>${t.name}</b><span class="small muted">${t.sub}</span></div><span class="pill ${t.pill[0]}">${t.pill[1]}</span>
-      <div class="chk-a">${t.open ? `<button class="btn" data-oscreen="review">Review →</button>` : `<span class="small muted">Nothing to review yet</span>`}</div></li>`).join("")}</ol>`;
+  const nl = S.o.newT != null ? TRAINEES[S.o.newT] : null;
+  return `<div class="row"><div class="grow"><h2>Your trainees</h2><p class="muted">Pick a trainee to review today's calls, or add a new one.</p></div>
+      ${S.o.adding ? "" : `<button class="btn" data-oadd="1">＋ Add trainee</button>`}</div>
+    ${S.o.adding ? `<form class="card addt" id="addT"><b>Add a trainee</b>
+      <label class="field"><span class="small muted">Name</span><input id="tName" placeholder="For example, Jordan Lee" autocomplete="off"></label>
+      <p class="err" id="tErr" hidden>Add a name first.</p>
+      <p class="small muted">They get the starter set: the practice run and 3 scenarios. You'll get a link to send them.</p>
+      <div class="row"><button class="btn" type="submit">Create link</button><button class="btn ghost" type="button" data-oadd="0">Cancel</button></div></form>` : ""}
+    ${nl ? `<div class="card linkcard"><b>🔗 ${esc(nl.name)}'s link is ready</b><p class="small muted">Send it to them. It's only for them and opens their scenarios.</p>
+      <div class="row"><input readonly value="https://${nl.link}" aria-label="Link for ${esc(nl.name)}" class="grow"><button class="btn" data-copy="${nl.link}">Copy link</button><button class="linkish small" data-oclose="1">Done</button></div></div>` : ""}
+    <ol class="checks">${TRAINEES.map((t, i) => `<li class="chk ${t.open ? "s-current" : "s-todo"}${S.o.newT === i ? " fresh" : ""}"><span class="avatar" aria-hidden="true">${esc(t.ini)}</span>
+      <div class="grow"><b>${esc(t.name)}</b><span class="small muted">${esc(t.sub)}</span></div><span class="pill ${t.pill[0]}">${t.pill[1]}</span>
+      <div class="chk-a">${t.open ? `<button class="btn" data-oscreen="trainee">Review →</button>` : `<button class="btn ghost" data-copy="${t.link}">🔗 Copy link</button>`}</div></li>`).join("")}</ol>`;
+}
+/* The officer's own list: one Q&A per call, then feedback. Looks like the trainee's scenario list. */
+function oChecklist() {
+  const total = DAY.length, done = DAY.filter((d) => S.o.done[d.id]).length, next = DAY.find((d) => !S.o.done[d.id]);
+  const C = 2 * Math.PI * 34;
+  const row = (d, i) => { const ok = S.o.done[d.id], now = d === next;
+    return `<li class="chk ${ok ? "s-cleared" : now ? "s-current" : "s-todo"}"><span class="box" aria-hidden="true">${ok ? "✓" : i + 1}</span><img class="thumb" src="${d.img}" alt="">
+      <div class="grow"><b>${d.title} Q&A</b><span class="small muted">${d.when}</span><div class="row pillrow">${timePills(d)}${scorePills(d)}</div></div>
+      <span class="pill ${ok ? "p-ok" : now ? "p-info" : "p-dim"}">${ok ? "Sent" : now ? "Up next" : "To do"}</span>
+      <div class="chk-a"><button class="btn ${now ? "" : "ghost"}" data-ostep="${i + 1}">${ok ? "Open" : "▶️ Start Q&A"}</button></div></li>`; };
+  const fbRow = `<li class="chk ${S.o.released ? "s-cleared" : next ? "s-todo" : "s-current"}"><span class="box" aria-hidden="true">${S.o.released ? "✓" : "✨"}</span>
+      <div class="grow"><b>Feedback and evaluation</b><span class="small muted">${S.o.fb === "ready" ? "Ready to check and release." : next ? "Works now. Q&As you haven't sent won't be included." : "Uses every call and its Q&A."}</span></div>
+      <div class="chk-a">${S.o.fb === "ready" ? `<button class="btn ${next ? "ghost" : ""}" data-ostep="4">📝 Open feedback</button>` : `<button class="btn ${next ? "ghost" : ""}" data-ofb="1" ${S.o.fb === "generating" ? "disabled" : ""}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>`}</div></li>`;
+  return `<div><button class="btn ghost topbtn backbtn" data-oscreen="list">← All trainees</button></div>
+    <div class="row"><div class="grow"><p class="eyebrow">Trainee A · Today, Nov 30</p><h2>Q&A checklist</h2><p class="muted">One Q&A for each call, then check the feedback.</p></div>
+      <div class="ring" role="img" aria-label="${done} of ${total} Q&As completed">
+        <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-bg" cx="40" cy="40" r="34"/><circle class="ring-fg" cx="40" cy="40" r="34" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${((1 - done / total) * C).toFixed(1)}"/></svg>
+        <div class="ring-t"><b>${done}/${total}</b><span>completed</span></div></div></div>
+    <ol class="checks">${DAY.map(row).join("")}${fbRow}</ol>`;
 }
 function oStepper() {
   const steps = [...DAY.map((d) => [d.title + " Q&A", S.o.done[d.id]]), ["Feedback and evaluation", S.o.released]];
   return `<ol class="ostep four">${steps.map(([x, ok], i) => `<li class="${S.o.step === i + 1 ? "now" : ok ? "done" : ""}"><button data-ostep="${i + 1}"><span>${ok ? "✓" : i + 1}</span>${x}</button></li>`).join("")}</ol>`;
 }
+/* One Q&A, laid out like the trainee's call: dark bar, work on the left, recording on the right. */
 function oRound(d) {
   const n = DAY.indexOf(d), r = recOf(d.id), qs = roundQs(d), next = DAY[n + 1];
   const card = (q, i) => { const id = qid(d, i), v = S.o.q[id];
@@ -1159,26 +1188,33 @@ function oRound(d) {
       ${v === "no" ? `<div class="reasons" role="group" aria-label="Why reject">${QREASONS.map((x) => `<button data-qr="${id}|${x}" aria-pressed="${S.o.qr[id] === x}">${x}</button>`).join("")}</div>
         ${S.o.qr[id] === "Other" ? `<input class="qrnote" data-qrn="${id}" placeholder="Why are you rejecting it?" aria-label="Your reason" value="${esc(S.o.qrn[id] || "")}">` : ""}` : ""}</div>
       <div class="qbtns"><button class="btn ${v === "ok" ? "" : "ghost"} slimq" data-q="${id}|ok" aria-pressed="${v === "ok"}">✓ Approve</button><button class="btn ghost slimq ${v === "no" ? "rej" : ""}" data-q="${id}|no" aria-pressed="${v === "no"}">✕ Reject</button></div></div>`; };
-  return `<header class="callhead"><div class="row ch-top"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h2>${d.title}</h2><p class="small muted calldate">${d.when}</p></div>
-      ${S.o.done[d.id] ? `<span class="pill p-ok">Q&A done</span>` : ""}</div>
-      <div class="row" style="gap:6px">${timePills(d)}${scorePills(d)}</div></header>
-    <div class="stack" style="gap:22px">
-      <section class="stack recsec"><div class="row" style="gap:12px"><h3>Q&A recording</h3><button class="btn ghost slimq" data-tx="1" aria-pressed="${!S.o.hideTx}">${S.o.hideTx ? "Show transcript" : "Hide transcript"}</button></div>
-        <div class="recgrid ${S.o.hideTx ? "solo" : ""}">
-        <div class="reccard ${r.state}">
-          <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
-          <button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : r.state === "done" ? "● Record again" : "● Start Q&A recording"}</button>
-          <p class="small muted">Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out." : "In this prototype a sample transcript appears when you stop."}</p></div>
-        ${S.o.hideTx ? "" : `<label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea data-qa="${d.id}" style="min-height:170px">${esc(r.text)}</textarea></label>`}
-        </div></section>
-      <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about their strategy on this call. Your choices train the Question AI.</p>
-        ${d.qs.map(card).join("")}
-        ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
-        <form class="say addq" data-round="${d.id}" style="padding:0;border:0"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn ghost" type="submit">Add</button></form></section>
-
+  const canSend = r.text && r.state !== "rec";
+  return `<div class="callwrap oqa">
+    <div class="callbar">
+      <div class="cb-l"><button class="barbtn" data-oscreen="trainee">← Q&A checklist</button><div class="title">${d.title} Q&A<small>${d.when} · Q&A ${n + 1} of ${DAY.length}</small></div></div>
+      <div class="cb-r barpills">${timePills(d)}${scorePills(d)}</div>
     </div>
-    <div class="ofoot"><span>${qs.length} question${qs.length === 1 ? "" : "s"} approved</span>
-      <button class="btn" data-ofinish="${d.id}" ${r.text && r.state !== "rec" ? "" : "disabled"}>${next ? `Send Q&A · trainee goes to ${next.title} →` : "Send Q&A · ✨ generate feedback"}</button></div>`;
+    <div class="playgrid">
+      <section class="convo" aria-label="Suggested questions">
+        <div class="log" id="qlog" data-keepscroll="1">
+          <div><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about their strategy on this call. ${qs.length} approved. Your choices train the Question AI.</p></div>
+          ${d.qs.map(card).join("")}
+          ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
+        </div>
+        <form class="say addq" data-round="${d.id}"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn" type="submit">Add</button></form>
+      </section>
+      <aside class="side">
+        <section class="sidecard reccard ${r.state}">
+          <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b></div>
+          <div class="rectime big" id="recTime">${fmt(r.secs)}</div>
+          ${r.state === "done" ? `<button class="btn wide" data-ofinish="${d.id}" ${canSend ? "" : "disabled"}>${S.o.done[d.id] ? "Send again" : "Send Q&A"} · ${next ? "next: " + next.title : "then feedback"} →</button>
+            <button class="btn ghost wide" data-rec="${d.id}">● Record again</button>`
+          : `<button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : "● Start Q&A recording"}</button>`}
+          <p class="small muted">${r.state === "done" ? "Check the transcript, then send." : `Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out." : "In this prototype a sample transcript appears when you stop."}`}</p>
+        </section>
+        <section class="sidecard txcard"><h4>📝 Transcript</h4><textarea data-qa="${d.id}" aria-label="Transcript" placeholder="The conversation shows up here while you record. Edit it if needed.">${esc(r.text)}</textarea></section>
+      </aside>
+    </div></div>`;
 }
 const REVISE = {
   "Inaccurate": "Corrected to match what happened on the call.", "Missed something": "Added what was missed.",
@@ -1199,7 +1235,8 @@ function oFeedback() {
   const revBlock = (id) => { const r = S.o.rev[id]; return r ? `<div class="revised"><span class="pill p-info">Updated · v${r.v}</span> <span class="small"><b>${esc(r.why)}:</b> ${esc(r.text)}</span></div>` : ""; };
   const fresh = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)), missing = DAY.filter((d) => !S.o.done[d.id]);
   const rated = Object.keys(S.o.ev).length;
-  return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
+  return `<div><button class="btn ghost topbtn backbtn" data-oscreen="trainee">← Q&A checklist</button></div>
+    <div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
     ${fresh.length ? `<div class="card newqa"><div class="row"><div class="grow"><b>🎙️ New Q&A available</b><p class="small">${fresh.map((d) => d.title).join(", ")} ${fresh.length === 1 ? "has a Q&A" : "have Q&As"} recorded after this feedback was made.</p></div><button class="btn" data-newqa="1">↻ Update with new Q&A</button></div></div>` : ""}
     ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
@@ -1220,7 +1257,7 @@ function oFeedback() {
 }
 const PAGES = {
   trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-done-practice", "Practice done"], ["t-done", "Call complete"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
-  officer: [["o-trainees", "Trainee list"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
+  officer: [["o-trainees", "Trainee list"], ["o-checklist", "Q&A checklist"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
 function xpModal() {
@@ -1311,7 +1348,7 @@ function splash() {
 }
 function officerMain() {
   if (S.o.screen === "list") return oList();
-  if (S.o.step <= DAY.length) return oRound(DAY[S.o.step - 1]);
+  if (S.o.screen === "trainee") return oChecklist();
   if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading 3 calls and ${DAY.filter((d) => S.o.done[d.id]).length} Q&As for Trainee A.</p></div>`;
   return oFeedback();
 }
@@ -1334,7 +1371,19 @@ function toggleRec(id) {
 }
 function bindOfficer() {
   document.querySelectorAll("[data-ostep]").forEach((b) => (b.onclick = () => {
-    S.o.step = +b.dataset.ostep; render();
+    S.o.screen = "review"; S.o.step = +b.dataset.ostep; render();
+  }));
+  document.querySelectorAll("[data-oadd]").forEach((b) => (b.onclick = () => { S.o.adding = b.dataset.oadd === "1"; if (S.o.adding) S.o.newT = null; render(); const i = $("#tName"); if (i) i.focus(); }));
+  const at = $("#addT"); if (at) at.onsubmit = (e) => {
+    e.preventDefault(); const name = $("#tName").value.trim(); if (!name) { $("#tErr").hidden = false; return $("#tName").focus(); }
+    const ini = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    TRAINEES.push({ name, ini, sub: "Link created · hasn't opened it yet", pill: ["p-dim", "Invited"], link: "medicsim.app/join/" + Math.random().toString(36).slice(2, 8) });
+    S.o.adding = false; S.o.newT = TRAINEES.length - 1; render();
+  };
+  const oc = document.querySelector("[data-oclose]"); if (oc) oc.onclick = () => { S.o.newT = null; render(); };
+  document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => {
+    const url = "https://" + b.dataset.copy;
+    try { navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url)); } catch (_) { toast(url); }
   }));
   document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.q.split("|"); const was = S.o.q[id]; S.o.q[id] = was === v ? undefined : v; render(); if (S.o.q[id]) addXP("q", 10, "q:" + id); }));
   document.querySelectorAll("[data-qr]").forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.qr.split("|"); S.o.qr[id] = r; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); addXP("q", 5, "qr:" + id); render(); }));
@@ -1343,11 +1392,10 @@ function bindOfficer() {
   document.querySelectorAll("[data-oscreen]").forEach((b) => (b.onclick = () => { S.o.screen = b.dataset.oscreen; render(); }));
   document.querySelectorAll("form.addq").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return; (S.o.custom[f.dataset.round] = S.o.custom[f.dataset.round] || []).push(v); render(); addXP("q", 15); }));
   document.querySelectorAll("[data-asked]").forEach((c) => (c.onchange = () => { S.o.asked[c.dataset.asked] = c.checked; }));
-  const tx = document.querySelector("[data-tx]"); if (tx) tx.onclick = () => { S.o.hideTx = !S.o.hideTx; render(); };
   const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = () => toggleRec(rb.dataset.rec);
   const qt = document.querySelector("[data-qa]"); if (qt) qt.oninput = () => { const r = recOf(qt.dataset.qa); r.text = qt.value; const fb = document.querySelector("[data-ofinish]"); if (fb) fb.disabled = !qt.value.trim() || r.state === "rec"; };
-  const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; toast("Q&A sent to Medic Sim"); if (allDone()) return kickoffFeedback(); S.o.step = DAY.findIndex((d) => !S.o.done[d.id]) + 1; render(); };
-  const gk = document.querySelector("[data-ofb]"); if (gk) gk.onclick = kickoffFeedback;
+  const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; toast("Q&A sent to Medic Sim"); if (allDone()) { S.o.screen = "review"; return kickoffFeedback(); } S.o.screen = "trainee"; render(); };
+  const gk = document.querySelector("[data-ofb]"); if (gk) gk.onclick = () => { S.o.screen = "review"; kickoffFeedback(); };
   const xb = document.querySelector("[data-oxp]"); if (xb) xb.onclick = () => { S.o.showXP = !S.o.showXP; render(); };
   document.querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.ev.split("|"); S.o.ev[id] = v; S.o.sent = false; render(); addXP("f", 10, "ev:" + id); }));
   document.querySelectorAll("[data-er]").forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.er.split("|"); S.o.er[id] = r; const e = $("#evErr"); if (e) e.hidden = true; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); addXP("f", 5, "er:" + id); render(); }));
@@ -1428,11 +1476,11 @@ function ringHTML(done, total, from) {
     <div class="ring-t"><b>${done}/${total}</b><span>done</span></div></div>`;
 }
 function callDone() {
-  const k = S.call, c = CALLS[k.key], practice = k.key === "training", total = S.calls.length, done = S.calls.filter((x) => x.status !== "new").length;
+  const k = S.call, c = CALLS[k.key], practice = k.key === "training", ex = S.example, total = S.calls.length, done = S.calls.filter((x) => x.status !== "new").length;
   const next = current();
   return `<div class="donewrap">
     <div class="donehead"><span class="donebadge" aria-hidden="true">${practice ? "🎉" : "✅"}</span>
-      <div><p class="eyebrow">${practice ? "Practice done" : "Call complete · " + esc(c.title)}</p>
+      <div><p class="eyebrow">${practice ? "Practice done" : (ex ? "Example · " : "") + "Call complete · " + esc(c.title)}</p>
       <h2>${practice ? "You're ready for your first real call." : "You got your patient to the hospital."}</h2>
       <p class="muted">${esc(c.outcome || "Your patient is in the hospital's hands.")}</p></div></div>
     <div class="donegrid">
@@ -1440,10 +1488,10 @@ function callDone() {
         <ul class="wins">${callWins(k).map((x) => `<li><i aria-hidden="true">✓</i>${esc(x)}</li>`).join("")}</ul>
         <div class="donetimes"><span>⏱️ On scene <b>${fmt(sceneTime(k))}</b></span>${k.transStart != null ? `<span>🚑 Transport <b>${fmt(transTime(k))}</b></span>` : ""}</div></section>
       <section class="card doneprog">${ringHTML(done, total, S.doneFrom ?? done)}
-        <div class="stack" style="gap:4px"><b>${practice ? `Next: ${esc(next ? next.title : "your scenarios")}` : "Next: Q&A with your training officer"}</b>
-        <span class="small muted">${practice ? "This one counts. Same screen, same controls." : "They'll talk this call through with you. Feedback on today's calls comes after your last Q&A."}</span></div></section>
+        <div class="stack" style="gap:4px"><b>${ex ? "This was an example" : practice ? `Next: ${esc(next ? next.title : "your scenarios")}` : "Next: Q&A with your training officer"}</b>
+        <span class="small muted">${ex ? "Your own calls end the same way, then go to a Q&A with your training officer. Examples don't count toward your progress." : practice ? "This one counts. Same screen, same controls." : "They'll talk this call through with you. Feedback on today's calls comes after your last Q&A."}</span></div></section>
     </div>
-    <div class="row">${practice ? `<button class="btn" data-go="home">📋 Back to your scenarios</button><button class="btn ghost" data-go="startTraining">Run the practice again</button>` : `<button class="btn" data-go="toQA">Go to Q&A →</button>`}</div>
+    <div class="row">${ex ? `<button class="btn" data-go="exitCall">📋 Back to your scenarios</button><button class="btn ghost" data-go="example">Watch the example again</button>` : practice ? `<button class="btn" data-go="home">📋 Back to your scenarios</button><button class="btn ghost" data-go="startTraining">Run the practice again</button>` : `<button class="btn" data-go="toQA">Go to Q&A →</button>`}</div>
   </div>`;
 }
 function sampleRun() {
@@ -1486,7 +1534,7 @@ function bind() {
     DICT.start().catch((e) => { if (e && e.code === "not_granted") { DICT = null; render(); } });
   };
   const f = $("#sayForm"); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $("#sayInput").value.trim(); if (!v) return; handleSay(v); const n = $("#sayInput"); if (n) n.focus(); };
-  const l = $("#log"); if (l) l.scrollTop = l.scrollHeight;
+  const l = $("#log"); if (l) { if (S.example) { l.scrollTop = S.exScroll || 0; l.onscroll = () => { S.exScroll = l.scrollTop; }; } else l.scrollTop = l.scrollHeight; }
   document.querySelectorAll("[data-tour]").forEach((b) => (b.onclick = () => {
     const a = b.dataset.tour; if (a === "next" && S.tour.i < TOUR.length - 1) S.tour.i++; else if (a === "back") S.tour.i--; else S.tour = null; render();
   }));
@@ -1510,6 +1558,7 @@ function go(where) {
     case "arrive": if (S.call && S.call.phase === "transport") { arrive(S.call, true); render(); } return;
     case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
+    case "exDone": S.doneFrom = S.calls.filter((x) => x.status !== "new").length; S.tScreen = "done"; return render();
     case "exitCall": S.example = false; if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
     case "restart": {
       const b = $("#restartBtn");
@@ -1550,7 +1599,7 @@ const T_PAGES = {
   "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
 };
 const O_PAGES = {
-  "o-trainees": () => { S.o.screen = "list"; },
+  "o-trainees": () => { S.o.screen = "list"; }, "o-checklist": () => { S.o.screen = "trainee"; },
   "o-qa-chest": () => { S.o.screen = "review"; S.o.step = 1; }, "o-qa-sob": () => { S.o.screen = "review"; S.o.step = 2; }, "o-qa-fall": () => { S.o.screen = "review"; S.o.step = 3; },
   "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; S.o.basis = ["chest", "sob"]; },
 };
