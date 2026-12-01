@@ -51,8 +51,11 @@ button { cursor: pointer; }
 .chk .pillrow { gap: 6px; margin-top: 6px; }
 .chk .pillrow .pill { font-size: 11px; padding: 2px 8px; }
 .chk.fresh { border-color: var(--ok); }
-.addt, .linkcard { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
-.linkcard input { font: 500 14px var(--mono); }
+.biginput { width: 100%; font-size: 17px; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+.biginput:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.biginput.mono { font: 500 15px var(--mono); }
+.addmodal { width: min(520px, calc(100vw - 32px)); padding: 24px 26px; gap: 16px; }
+.addmodal h3 { margin: 0; }
 .barpills { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .oqa .convo .log { gap: 12px; }
 .oqa .convo .log h3 { margin: 0 0 2px; }
@@ -774,7 +777,7 @@ function topbarCall() {
 }
 function render() {
   const tb = { back: "", center: "", tools: settingsMenu() };
-  $("#modal").innerHTML = S.showXP && S.view === "officer" ? xpModal() : "";
+  $("#modal").innerHTML = S.view !== "officer" ? "" : S.o.adding ? addTraineeModal() : S.showXP ? xpModal() : "";
   $("#tour").innerHTML = S.tour && S.view === "trainee" && S.tScreen === "call" ? tourHTML() : "";
   $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
@@ -1165,21 +1168,28 @@ const TRAINEES = [
   { name: "Trainee C", ini: "C", sub: "Hasn't started", pill: ["p-dim", "Not started"], link: "medicsim.app/join/c8r4tz" },
 ];
 function oList() {
-  const nl = S.o.newT != null ? TRAINEES[S.o.newT] : null;
   return `<div class="row"><div class="grow"><h2>Your trainees</h2><p class="muted">Pick a trainee to review today's calls, or add a new one.</p></div>
-      ${S.o.adding ? "" : `<button class="btn" data-oadd="1">＋ Add trainee</button>`}</div>
-    ${S.o.adding ? `<form class="card addt" id="addT"><b>Add a trainee</b>
-      <label class="field"><span class="small muted">Name</span><input id="tName" placeholder="For example, Jordan Lee" autocomplete="off"></label>
-      <p class="err" id="tErr" hidden>Add a name first.</p>
-      <p class="small muted">They get the starter set: the practice run and 3 scenarios. You'll get a link to send them.</p>
-      <div class="row"><button class="btn" type="submit">Create link</button><button class="btn ghost" type="button" data-oadd="0">Cancel</button></div></form>` : ""}
-    ${nl ? `<div class="card linkcard"><b>🔗 ${esc(nl.name)}'s link is ready</b><p class="small muted">Send it to them. It's only for them and opens their scenarios.</p>
-      <div class="row"><input readonly value="https://${nl.link}" aria-label="Link for ${esc(nl.name)}" class="grow"><button class="btn" data-copy="${nl.link}">Copy link</button><button class="linkish small" data-oclose="1">Done</button></div></div>` : ""}
-    <ol class="checks">${TRAINEES.map((t, i) => `<li class="chk ${t.open ? "s-current" : "s-todo"}${S.o.newT === i ? " fresh" : ""}"><span class="avatar" aria-hidden="true">${esc(t.ini)}</span>
+      <button class="btn" data-oadd="1">＋ Add trainee</button></div>
+    <ol class="checks">${TRAINEES.map((t, i) => `<li class="chk ${t.open ? "s-current" : "s-todo"}${S.o.freshT === i ? " fresh" : ""}"><span class="avatar" aria-hidden="true">${esc(t.ini)}</span>
       <div class="grow"><b>${esc(t.name)}</b><span class="small muted">${esc(t.sub)}</span></div><span class="pill ${t.pill[0]}">${t.pill[1]}</span>
       <div class="chk-a">${t.open ? `<button class="btn" data-oscreen="trainee">Review →</button>` : `<button class="btn ghost" data-copy="${t.link}">🔗 Copy link</button>`}</div></li>`).join("")}</ol>`;
 }
 /* The officer's own list: one Q&A per call, then feedback. Looks like the trainee's scenario list. */
+/* Add a trainee: one field, then their link in the same modal. */
+function addTraineeModal() {
+  const nl = S.o.newT != null ? TRAINEES[S.o.newT] : null;
+  return `<div class="backdrop" data-oadd="0"></div><div class="modal addmodal" role="dialog" aria-modal="true" aria-label="Add a trainee">
+    <div class="row"><h3 class="grow">${nl ? "🔗 Link ready" : "Add a trainee"}</h3><button class="linkish" data-oadd="0" aria-label="Close">✕</button></div>
+    ${nl ? `<p class="muted">Send this to ${esc(nl.name)}. It's only for them and opens their scenarios.</p>
+      <input class="biginput mono" readonly value="https://${nl.link}" aria-label="Link for ${esc(nl.name)}">
+      <div class="row"><button class="btn" data-copy="${nl.link}">Copy link</button><span class="grow"></span><button class="btn ghost" data-oadd="0">Done</button></div>`
+    : `<form id="addT" class="stack" style="gap:14px">
+      <label class="stack" style="gap:6px"><span class="small muted">Name</span><input id="tName" class="biginput" placeholder="For example, Jordan Lee" autocomplete="off"></label>
+      <p class="err" id="tErr" hidden>Add a name first.</p>
+      <p class="small muted">They get the starter set: the practice run and 3 scenarios. You'll get a link to send them.</p>
+      <div class="row"><span class="grow"></span><button class="btn ghost" type="button" data-oadd="0">Cancel</button><button class="btn" type="submit">Create link</button></div></form>`}
+  </div>`;
+}
 function oChecklist() {
   const total = DAY.length, done = DAY.filter((d) => S.o.done[d.id]).length, next = DAY.find((d) => !S.o.done[d.id]);
   const C = 2 * Math.PI * 34;
@@ -1404,14 +1414,13 @@ function bindOfficer() {
   document.querySelectorAll("[data-ostep]").forEach((b) => (b.onclick = () => {
     S.o.screen = "review"; S.o.step = +b.dataset.ostep; render();
   }));
-  document.querySelectorAll("[data-oadd]").forEach((b) => (b.onclick = () => { S.o.adding = b.dataset.oadd === "1"; if (S.o.adding) S.o.newT = null; render(); const i = $("#tName"); if (i) i.focus(); }));
+  document.querySelectorAll("[data-oadd]").forEach((b) => (b.onclick = () => { S.o.adding = b.dataset.oadd === "1"; S.o.newT = null; render(); const i = $("#tName"); if (i) i.focus(); }));
   const at = $("#addT"); if (at) at.onsubmit = (e) => {
     e.preventDefault(); const name = $("#tName").value.trim(); if (!name) { $("#tErr").hidden = false; return $("#tName").focus(); }
     const ini = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     TRAINEES.push({ name, ini, sub: "Link created · hasn't opened it yet", pill: ["p-dim", "Invited"], link: "medicsim.app/join/" + Math.random().toString(36).slice(2, 8) });
-    S.o.adding = false; S.o.newT = TRAINEES.length - 1; render();
+    S.o.newT = S.o.freshT = TRAINEES.length - 1; render();
   };
-  const oc = document.querySelector("[data-oclose]"); if (oc) oc.onclick = () => { S.o.newT = null; render(); };
   document.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => {
     const url = "https://" + b.dataset.copy;
     try { navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url)); } catch (_) { toast(url); }
@@ -1619,7 +1628,7 @@ document.addEventListener("click", (e) => {
   if (S.showCosts && !(e.target.closest && (e.target.closest("#costPop") || e.target.closest("#costBtn")))) { S.showCosts = false; render(); return; }
   if (S.showSettings && !(e.target.closest && e.target.closest("[data-setwrap]"))) { S.showSettings = false; render(); }
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings || S.showXP || S.tour)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; S.showXP = false; S.tour = null; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.o && S.o.adding) { S.o.adding = false; S.o.newT = null; return render(); } if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings || S.showXP || S.tour)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; S.showXP = false; S.tour = null; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
 const T_PAGES = {
