@@ -512,6 +512,9 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .setpages { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
 .setpages a { padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .setpages a:hover, .setpages a:focus-visible { background: var(--sunk); }
+.pill .sug { opacity: .7; font-weight: 500; }
+.tflag { margin: 0; font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
+.tflags { border-top: 1px dashed var(--line); padding-top: 10px; }
 </style>
 
 <div class="wrap">
@@ -832,7 +835,7 @@ function arrive(k, early) {
   k.log.push({ who: "scene", text: CALLS[k.key].hospital });
 }
 function clockHTML(k) {
-  if (k.phase === "hospital") return `<small>Handoff report</small><span class="hosp">Scene ${fmt(sceneTime(k))} · Transport ${fmt(transTime(k))}</span>`;
+  if (k.phase === "hospital") return `<small>At the hospital</small><span class="hosp">Give your handoff report</span>`;
   if (k.phase === "transport") return `<small>Arriving in</small>${fmt(Math.max(0, transLeft(k)))}`;
   return `<small>Time on scene</small>${fmt(k.used)}`;
 }
@@ -968,7 +971,7 @@ function makeDraft() {
 /* ---------- Officer ---------- */
 /* ---------- Training officer: day review (questions, Q&A, feedback) ---------- */
 const DAY = [
-  { id: "chest", title: "Chest pain", img: "photos/chest.jpg", scene: "6:40", transport: "15:00", routine: "3/3", clinical: "5/6", critical: 0,
+  { id: "chest", title: "Chest pain", img: "photos/chest.jpg", scene: "6:40", transport: "15:00", sceneTarget: "8:00", transTarget: "15:00", routine: "3/3", clinical: "5/6", critical: 0,
     qs: [
       ["You gave nitro before the 12-lead was back. What were you weighing when you made that call?", "Order of nitro, blood pressure and 12-lead"],
       ["What on the 12-lead changed where you took him?", "Destination reasoning for a STEMI"],
@@ -978,7 +981,7 @@ const DAY = [
     ],
     worked: ["Called scene safety and PPE, then went straight to the pain history.", "12-lead done at 4:45 and read correctly as an inferior STEMI.", "Loaded him at 6:40 and gave nitro and started the IV in the truck, which kept scene time short."],
     qa: ["Explained he held nitro until he had a blood pressure, and named the inferior heart attack as the reason to be careful.", "Unsure what he'd do if the pressure dropped: said \"stop the nitro\" but not what he'd do next."] },
-  { id: "sob", title: "Short of breath", img: "photos/sob.svg", scene: "9:05", transport: "12:00", routine: "3/3", clinical: "4/6", critical: 0,
+  { id: "sob", title: "Short of breath", img: "photos/sob.svg", scene: "9:05", transport: "12:00", sceneTarget: "6:00", transTarget: "12:00", routine: "3/3", clinical: "4/6", critical: 0,
     qs: [
       ["What told you this was fluid on the lungs and not asthma?", "How he formed his impression"],
       ["Why did you sit him upright before anything else?", "Positioning as a first treatment"],
@@ -986,7 +989,7 @@ const DAY = [
     ],
     worked: ["Sat him upright first and got a full set of vitals.", "Spent 9:05 on scene, most of it on history before any treatment."],
     qa: ["Explained the fluid picture well: swollen legs, crackles, sleeping on stacked pillows.", "Hesitated on CPAP and wasn't sure of the service's criteria."] },
-  { id: "fall", title: "Lift assist", img: "photos/fall.svg", scene: "7:20", transport: "8:00", routine: "2/3", clinical: "3/5", critical: 0,
+  { id: "fall", title: "Lift assist", img: "photos/fall.svg", scene: "7:20", transport: "6:10", sceneTarget: "10:00", transTarget: "8:00", routine: "2/3", clinical: "3/5", critical: 0,
     qs: [
       ["What did you check before deciding it was safe to lift her?", "Injury check before lifting"],
       ["Why do you think she fell?", "Looking for the cause, not just the fall"],
@@ -994,6 +997,21 @@ const DAY = [
     worked: ["Checked her for injuries before lifting and asked how she fell.", "Didn't ask why she fell (dizziness, new medicines), and skipped the full set of vitals."],
     qa: ["Said he'd \"lift her and go\" if she declined transport, so the refusal process and fall-risk check were missed."] },
 ];
+/* Time vs the officer's suggested time: flagged when more than 25% over or under. */
+const secs = (t) => { const [m, x] = t.split(":").map(Number); return m * 60 + x; };
+function timeFlag(actual, target) {
+  const a = secs(actual), t = secs(target), d = (a - t) / t;
+  if (Math.abs(d) <= 0.25) return null;
+  return { over: d > 0, pct: Math.round(Math.abs(d) * 100), diff: fmt(Math.abs(a - t)) };
+}
+const timePills = (d) => [["Scene", d.scene, d.sceneTarget], ["Transport", d.transport, d.transTarget]].map(([lab, a, t]) => {
+  const f = timeFlag(a, t);
+  return `<span class="pill ${f ? "p-warn" : "p-dim"}" title="Suggested ${t}">${f ? "⚠ " : ""}${lab} ${a} <span class="sug">/ ${t}</span></span>`;
+}).join("");
+const timeFlags = () => DAY.flatMap((d) => [["scene", d.scene, d.sceneTarget], ["transport", d.transport, d.transTarget]].map(([lab, a, t]) => {
+  const f = timeFlag(a, t); if (!f) return null;
+  return `${d.title}: ${lab} time ${a} vs your suggested ${t}, ${f.diff} ${f.over ? "longer" : "shorter"} (${f.pct}%). ${f.over ? "Worth asking what took the time." : lab === "scene" ? "Check the assessment wasn't rushed." : "He may have skipped ahead to arrival."}`;
+}).filter(Boolean));
 const DAY_OVERALL = ["Strength across the day: the routine is said on every call, and he gets to the key test (12-lead, vitals) faster.", "Recurring gap: the backup plan. In all three Q&As he struggled to say what he'd do if the patient got worse.", "Scene time is improving: 9:05, then 7:20, then 6:40.", "Focus for next time: one call where the patient gets worse, then ask him to talk through his backup plan before he acts."];
 const SAMPLE_QA = {
   chest: "Q: You gave nitro before the 12-lead was back. What were you weighing?\nA: I had a pressure of 148, he wasn't on any ED meds, and the pain was bad. Looking back I'd have waited the extra minute for the 12-lead.\n\nQ: If his pressure had dropped to 90 after the nitro, what would you have done?\nA: Stop the nitro. Then... lay him flat I guess. I'm not sure what else.",
@@ -1060,7 +1078,7 @@ function oRound(d) {
       ${v === "no" ? `<div class="reasons" role="group" aria-label="Why reject">${QREASONS.map((x) => `<button data-qr="${id}|${x}" aria-pressed="${S.o.qr[id] === x}">${x}</button>`).join("")}</div>` : ""}</div>
       <div class="qbtns"><button class="btn ${v === "ok" ? "" : "ghost"} slimq" data-q="${id}|ok" aria-pressed="${v === "ok"}">✓ Approve</button><button class="btn ghost slimq ${v === "no" ? "rej" : ""}" data-q="${id}|no" aria-pressed="${v === "no"}">✕ Reject</button></div></div>`; };
   return `<div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><p class="eyebrow">Q&A ${n + 1} of ${DAY.length} · Trainee A just finished this call</p><h2>${d.title}</h2>
-      <div class="row" style="gap:6px"><span class="pill p-info">Scene ${d.scene}</span><span class="pill p-dim">Transport ${d.transport}</span><span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span></div></div>
+      <div class="row" style="gap:6px">${timePills(d)}<span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span></div></div>
       ${S.o.done[d.id] ? `<span class="pill p-ok">Q&A done</span>` : ""}</div>
     <div class="cols">
       <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about his strategy on this call. Your choices train the Question AI.</p>
@@ -1088,11 +1106,13 @@ function oFeedback() {
     ${allDone() ? "" : `<div class="card"><b>Finish every Q&A first.</b><p class="small">Feedback uses each call and its Q&A. ${DAY.filter((d) => !S.o.done[d.id]).map((d) => d.title).join(", ")} still to go.</p></div>`}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
     ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
-        <div class="row" style="gap:6px"><span class="pill p-info">Scene ${d.scene}</span><span class="pill p-dim">Transport ${d.transport}</span><span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span>${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
+        <div class="row" style="gap:6px">${timePills(d)}<span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span>${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
+      ${[["Scene", d.scene, d.sceneTarget], ["Transport", d.transport, d.transTarget]].map(([lab, a, t]) => { const f = timeFlag(a, t); return f ? `<p class="tflag">⚠ ${lab} time ${a} is ${f.diff} ${f.over ? "over" : "under"} your suggested ${t}.</p>` : ""; }).join("")}
       <div class="cols tight"><div><b class="small">How he worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div><b class="small">What the Q&A showed</b><ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
       ${evRow(d.id)}</section>`).join("")}
-    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${evRow("day")}</section>
+    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${timeFlags().length ? `<div class="tflags"><b class="small">⏱️ Time flags · more than 25% off your suggested times</b><ul class="list small">${timeFlags().map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}${evRow("day")}</section>
     <p class="err" id="evErr" hidden>Pick what's wrong for each piece marked "Needs work".</p>
     <div class="ofoot"><span>${rated} of ${DAY.length + 1} rated</span>
       <button class="btn ghost" data-oeval="1" ${rated && !S.o.sent ? "" : "disabled"}>${S.o.sent ? "Evaluation sent" : "Send evaluation"}</button>
