@@ -1096,7 +1096,6 @@ function oRound(d) {
           <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
           <button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : r.state === "done" ? "● Record again" : "● Start Q&A recording"}</button>
           <p class="small muted">Tell him you're recording. ${DICT ? "Your mic writes the conversation out below." : "In this prototype a sample transcript appears when you stop."}</p></div>
-        ${qs.length ? `<div class="stack" style="gap:6px"><span class="small muted">Questions to ask</span>${qs.map((x) => `<label class="asked"><input type="checkbox" data-asked="${x.id}" ${S.o.asked[x.id] ? "checked" : ""}><span>${esc(x.q)}</span></label>`).join("")}</div>` : `<p class="small muted">Approve a question to see it here.</p>`}
         <label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea data-qa="${d.id}" style="min-height:160px">${esc(r.text)}</textarea></label></section>
       <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about his strategy on this call. Your choices train the Question AI.</p>
         ${d.qs.map(card).join("")}
