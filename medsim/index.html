@@ -298,6 +298,15 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .tiles.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 520px) { .tiles, .tiles.three { grid-template-columns: 1fr; } }
 .tile { background: var(--sunk); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.introwrap .center { max-width: none; flex: 1; justify-content: center; padding: 48px 56px; gap: 24px; }
+.introwrap .center h2 { font-size: 40px; }
+.introwrap .tiles { gap: 18px; }
+.introwrap .tile { padding: 26px 24px; gap: 8px; }
+.introwrap .tile .emo { font-size: 40px; margin-bottom: 8px; }
+.introwrap .tile b { font-size: 19px; }
+.introwrap .tile .small { font-size: 15px; }
+.homebtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.homebtn:hover { background: var(--sunk); }
 .tile .emo { font-size: 30px; line-height: 1; margin-bottom: 6px; }
 .tile b { font-size: 16px; }
 .linkish { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; }
@@ -617,7 +626,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 
 <div class="wrap">
   <div class="bar topbar">
-    <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div><span id="barDemo"></span></div>
+    <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div><span id="barHome"></span><span id="barDemo"></span></div>
     <div class="bar-c" id="barCenter"></div>
     <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span></div>
   </div>
@@ -799,6 +808,7 @@ function render() {
   $("#modal").innerHTML = S.view !== "officer" ? "" : S.o.adding ? addTraineeModal() : S.showXP ? xpModal() : "";
   $("#tour").innerHTML = S.tour && demoKey() ? tourHTML() : "";
   $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
+  $("#barHome").innerHTML = S.view === "splash" ? "" : `<a class="homebtn" href="#" aria-label="Home: choose a journey" title="Choose a journey">🏠 Home</a>`;
   const demoPage = demoKey(); if (!demoPage) S.tour = null; $("#barDemo").innerHTML = demoPage ? `<button class="demobtn${S.demoSeen && S.demoSeen[demoPage] ? " seen" : ""}" data-go="demo" aria-label="Walk me through this page">✨ Walkthrough</button>` : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
@@ -878,7 +888,7 @@ const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "lock
 const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "Under review"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
 const timeTag = (c) => {
   const scene = c.status === "new" ? null : c.id === "chest" || c.practice ? c.scene : c.sampleScene;
-  if (scene == null) return `<span class="time" title="Transport time to the hospital">🚑 ${fmt(c.limit)}</span>`;
+  if (scene == null) return "";
   return `<span class="time" title="Time on scene">⏱️ Scene ${fmt(scene)}</span>`;
 };
 const EXAMPLE = [
@@ -1450,7 +1460,6 @@ function settingsMenu() {
     ${S.showSettings ? `<div class="costpop setpop" role="dialog" aria-label="Settings">
       <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
       <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
-      <a class="setlink" href="#">⇄ Back to choose a journey</a>
       ${list.length ? `<h4>Pages</h4><div class="setpages">${list.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div>` : ""}
       ${S.view === "officer" ? `<button class="xpbtn" data-go="xpmodal">🧠 AI learning <span>Lv ${Math.floor(S.o.xp.q / XP_LEVEL) + 1} · Lv ${Math.floor(S.o.xp.f / XP_LEVEL) + 1}</span></button>` : ""}
     </div>` : ""}</div>`;
