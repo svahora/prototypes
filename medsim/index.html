@@ -567,7 +567,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (s) => { const a = Math.abs(Math.round(s)); return (s < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
-const costTxt = (c) => (c ? "−" + fmt(c) : "free");
+const costTxt = (c) => (c ? "−" + fmt(c) : "");
 
 const S = {
   view: "trainee", tScreen: "intro", oScreen: "home", sel: "chest",
@@ -598,7 +598,7 @@ const CALLS = {
     ],
     coachSteps: [
       { need: "routine", text: "Type everything you say or do. Start by calling scene safety and PPE. You're checked on it every call." },
-      { need: "ask", text: "Ask what happened. Talking is free: the clock doesn't jump." },
+      { need: "ask", text: "Ask what happened. Talking doesn't take time: the clock doesn't jump." },
       { need: "cms", text: "Check the pulse and feeling in the injured foot. Actions cost time; the list on the right shows how much." },
       { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
       { need: "move", text: "Get the patient on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
@@ -715,14 +715,14 @@ function topbarCall() {
     center: `<div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div>`,
     tools: `<button class="btn ghost topbtn" id="restartBtn" data-go="restart">↺ Restart</button>
       <div class="costwrap"><button class="btn ghost topbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
-      ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div>`,
+      ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div>`,
   };
 }
 function render() {
   const tb = { back: "", center: "", tools: settingsMenu() };
   $("#modal").innerHTML = S.showXP && S.view === "officer" ? xpModal() : "";
   $("#tour").innerHTML = S.tour && S.view === "trainee" && S.tScreen === "call" ? tourHTML() : "";
-  $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
+  $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
@@ -1188,7 +1188,7 @@ function xpModal() {
 const TOUR = [
   [".log .msg.radio", "📻 Dispatch", "Every call starts with dispatch from the station. Everything that happens on the call shows up here in the conversation."],
   ["#micBtn, .say", "🎙️ Speak or type", "Say what you'd say or do on scene, as you would for real. There are no buttons to pick from. At the hospital, you give your handoff report here too."],
-  [".clockcard", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking is free; actions take time."],
+  [".clockcard", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
   ["#costBtn", "What takes time", "Each action has a set time cost, the same on every call. Tap here to see the list."],
   ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
   [".side .sidecard:last-child", "📋 Chart", "Fills in as you learn things. When you attach the monitor, it appears just above."],
