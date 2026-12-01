@@ -47,6 +47,20 @@ button { cursor: pointer; }
 .app.inscroll > .main, .app.inscroll > .rail { overflow-y: auto; min-height: 0; }
 .rail { background: var(--sunk); border-right: 1px solid var(--line); padding: 22px 18px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .main { padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
+.donehead { display: flex; gap: 18px; align-items: flex-start; }
+.donehead h2 { margin: 2px 0 4px; }
+.donebadge { font-size: 44px; line-height: 1; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.donegrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.wins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wins li { display: flex; gap: 10px; align-items: baseline; }
+.wins i { font-style: normal; color: var(--ok); font-weight: 700; }
+.donetimes { display: flex; gap: 18px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.donetimes b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.doneprog { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+@media (max-width: 720px) { .donegrid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .donebadge { animation: none; } }
 .center { max-width: 560px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 16px; }
 @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .rail { border-right: 0; border-bottom: 1px solid var(--line); } .main { padding: 22px 18px; } }
 .eyebrow { font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
@@ -601,6 +615,7 @@ const S = {
 const CALLS = {
   training: {
     title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 180, coach: true,
+    outcome: "The nurse has your patient. Ankle splinted, foot pulse strong.",
     hospital: "You arrive at the emergency department. A nurse meets you at the door: \"Hi, I've got him. What have you got?\"",
     photo: { src: "photos/practice.svg", alt: "A boy in a blue jersey sitting on a school soccer field holding his right ankle, his coach standing beside him." },
     dispatch: "Medic 4, Priority 3. 15-year-old boy, ankle injury at the school field. Conscious and breathing.",
@@ -625,6 +640,7 @@ const CALLS = {
   },
   chest: {
     title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 900,
+    outcome: "Your patient is with the cath lab team.",
     hospital: "You arrive at the emergency department of the hospital with the cath lab. The nurse meets you at the stretcher: \"Okay, what have you got?\"",
     photo: { src: "photos/chest.jpg", alt: "A man on a sofa with a fist pressed to his chest, his wife beside him; a lawnmower left mid-lawn outside and a pill bottle on the table." },
     dispatch: "Medic 4, Priority 1. 58-year-old man with chest pain. Conscious and breathing.",
@@ -755,6 +771,9 @@ function render() {
     $("#app .main").scrollTop = keep; return;
   } else if (S.tScreen === "call") {
     app.className = "app full"; app.innerHTML = callView();
+  } else if (S.tScreen === "done" && S.call) {
+    app.className = "app full"; app.innerHTML = callDone(); bind();
+    setTimeout(() => { const f = document.querySelector(".donewrap .ring-fg"); if (f) f.setAttribute("stroke-dashoffset", f.dataset.to); }, 80); return;
   } else if (S.tScreen === "trained" || S.tScreen === "intro") {
     app.className = "app full"; app.innerHTML = S.tScreen === "intro" ? `<div class="introwrap"><div class="center">${intro()}</div></div>` : `<div class="center">${trained()}</div>`;
   } else if (S.tScreen === "map" || S.tScreen === "home") {
@@ -1200,7 +1219,7 @@ function oFeedback() {
       <button class="btn" data-orel="1" ${S.o.released ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
 }
 const PAGES = {
-  trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
+  trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-done-practice", "Practice done"], ["t-done", "Call complete"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
   officer: [["o-trainees", "Trainee list"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
@@ -1379,9 +1398,53 @@ function toast(t) {
 }
 function finishCall() {
   const k = S.call; k.done = true; clearInterval(tick);
-  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, scene: sceneTime(k) }); S.tScreen = "home"; return render(); }
+  const doneNow = () => S.calls.filter((c) => c.status !== "new").length;
+  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, scene: sceneTime(k) }); S.doneFrom = Math.max(0, doneNow() - 1); S.tScreen = "done"; return render(); }
+  S.doneFrom = doneNow();
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; S.qi = 0; S.answers = [];
-  chest().scene = sceneTime(k); chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "qa"; render();
+  chest().scene = sceneTime(k); chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "done"; render();
+}
+/* End of a call: wins only, and only facts. Anything critical waits for the officer. */
+function callWins(k) {
+  const d = k.did, at = k.at, w = [];
+  if (d.routine) w.push("Scene safety and PPE said out loud");
+  if (k.key === "training") {
+    if (d.ask) w.push("Asked what happened");
+    if (d.cms && (!d.splint || at.cms <= at.splint)) w.push("Checked pulse and feeling before splinting");
+    if (d.splint) w.push("Ankle splinted");
+  } else {
+    if (d.ask) w.push("Got the pain history");
+    if (d.monitor && d.bp) w.push("Full set of vitals");
+    if (d.ecg) w.push(at.ecg <= 600 ? `12-lead in the first 10 minutes (${fmt(at.ecg)})` : "12-lead done");
+    if (d.asa) w.push("Aspirin given");
+  }
+  w.push("Handoff report given");
+  return w;
+}
+function ringHTML(done, total, from) {
+  const C = 2 * Math.PI * 34, off = (n) => ((1 - n / total) * C).toFixed(1);
+  return `<div class="ring big" role="img" aria-label="${done} of ${total} scenarios done">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-bg" cx="40" cy="40" r="34"/><circle class="ring-fg" cx="40" cy="40" r="34" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off(from)}" data-to="${off(done)}"/></svg>
+    <div class="ring-t"><b>${done}/${total}</b><span>done</span></div></div>`;
+}
+function callDone() {
+  const k = S.call, c = CALLS[k.key], practice = k.key === "training", total = S.calls.length, done = S.calls.filter((x) => x.status !== "new").length;
+  const next = current();
+  return `<div class="donewrap">
+    <div class="donehead"><span class="donebadge" aria-hidden="true">${practice ? "🎉" : "✅"}</span>
+      <div><p class="eyebrow">${practice ? "Practice done" : "Call complete · " + esc(c.title)}</p>
+      <h2>${practice ? "You're ready for your first real call." : "You got your patient to the hospital."}</h2>
+      <p class="muted">${esc(c.outcome || "Your patient is in the hospital's hands.")}</p></div></div>
+    <div class="donegrid">
+      <section class="card stack" style="gap:10px"><h3>What you did</h3>
+        <ul class="wins">${callWins(k).map((x) => `<li><i aria-hidden="true">✓</i>${esc(x)}</li>`).join("")}</ul>
+        <div class="donetimes"><span>⏱️ On scene <b>${fmt(sceneTime(k))}</b></span>${k.transStart != null ? `<span>🚑 Transport <b>${fmt(transTime(k))}</b></span>` : ""}</div></section>
+      <section class="card doneprog">${ringHTML(done, total, S.doneFrom ?? done)}
+        <div class="stack" style="gap:4px"><b>${practice ? `Next: ${esc(next ? next.title : "your scenarios")}` : "Next: Q&A with your training officer"}</b>
+        <span class="small muted">${practice ? "This one counts. Same screen, same controls." : "They'll talk this call through with you. Feedback on today's calls comes after your last Q&A."}</span></div></section>
+    </div>
+    <div class="row">${practice ? `<button class="btn" data-go="home">📋 Back to your scenarios</button><button class="btn ghost" data-go="startTraining">Run the practice again</button>` : `<button class="btn" data-go="toQA">Go to Q&A →</button>`}</div>
+  </div>`;
 }
 function sampleRun() {
   S.call = { key: "chest", limit: 900, used: 1500, phase: "hospital", transStart: 600, hospAt: 1500, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [], vitals: [] };
@@ -1436,6 +1499,7 @@ function go(where) {
     case "startTraining": return startCall("training");
     case "startChest": return startCall("chest");
     case "handover": return finishCall();
+    case "toQA": S.tScreen = "qa"; return render();
     case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
     case "side-patient": S.sideTab = "patient"; return render();
     case "side-log": S.sideTab = "log"; return render();
@@ -1481,6 +1545,8 @@ const T_PAGES = {
   "t-welcome": () => { S.tScreen = "intro"; }, "t-scenarios": () => { S.tScreen = "home"; },
   "t-practice": () => startCall("training"), "t-call": () => startCall("chest"),
   "t-transport": () => { startCall("chest"); ["Scene safe, gloves on", "Tell me about the pain", "monitor and a BP", "Running a 12 lead", "aspirin", "get the stretcher and load the patient"].forEach(handleSay); },
+  "t-done-practice": () => playThrough("training", ["Scene safe, gloves on", "What happened?", "Checking pulse and feeling in the foot", "Let's splint that ankle", "Stretcher to the truck"]),
+  "t-done": () => playThrough("chest", ["Scene safe, gloves on", "Tell me about the pain", "Any medications or allergies?", "monitor and pulse ox", "Getting a blood pressure", "Running a 12 lead", "aspirin", "get the stretcher and load the patient"]),
   "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
 };
 const O_PAGES = {
@@ -1488,6 +1554,14 @@ const O_PAGES = {
   "o-qa-chest": () => { S.o.screen = "review"; S.o.step = 1; }, "o-qa-sob": () => { S.o.screen = "review"; S.o.step = 2; }, "o-qa-fall": () => { S.o.screen = "review"; S.o.step = 3; },
   "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; S.o.basis = ["chest", "sob"]; },
 };
+/* Prototype page jump: play a call through, quietly, to its end screen. */
+function playThrough(key, lines) {
+  const was = S.voice; S.voice = false; startCall(key); clearInterval(tick); S.tour = null;
+  lines.forEach((t) => { S.call.used += 30; handleSay(t); });
+  const k = S.call; if (k.phase === "transport") arrive(k);
+  k.events.push({ at: k.used, kind: "handover", text: "Handover given, call ended" });
+  finishCall(); S.voice = was;
+}
 function route() {
   const h = location.hash.slice(1); S.showPages = false; S.showCosts = false; S.showLog = false;
   if (S.call && !S.call.done && h !== "trainee") { S.call.done = true; clearInterval(tick); }
