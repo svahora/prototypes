@@ -69,7 +69,9 @@ button { cursor: pointer; }
 .fbfinale p { margin: 0; max-width: 560px; }
 .fbicon { width: 56px; height: 56px; flex: none; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: var(--sunk); border: 1px solid var(--line); }
 .fbmeta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.fbcta { display: flex; gap: 10px; flex-wrap: wrap; }
 .fbcta .btn { padding: 12px 18px; font-size: 15px; }
+.newqa-note { color: var(--accent); font-weight: 600; }
 .demobtn { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 0 14px 2px rgb(110 167 230 / .45); animation: demoglow 1.8s ease-in-out infinite; }
 .demobtn.seen { animation: none; box-shadow: none; }
 .demobtn:hover { background: var(--accent); color: var(--accent-ink); }
@@ -1224,12 +1226,13 @@ function oChecklist() {
       <span class="pill ${ok ? "p-ok" : now ? "p-info" : "p-dim"}">${ok ? "Sent" : now ? "Up next" : "To do"}</span>
       <div class="chk-a"><button class="btn ${now ? "" : "ghost"}" data-ostep="${i + 1}">${ok ? "Open" : "▶️ Start Q&A"}</button></div></li>`; };
   const sent = DAY.filter((d) => S.o.done[d.id]).length;
+  const newQA = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)).length;
   const fbCard = `<section class="fbfinale ${S.o.fb === "ready" ? "ready" : ""} ${S.o.released ? "released" : ""}">
       <span class="fbicon" aria-hidden="true">${S.o.released ? "✅" : "✨"}</span>
       <div class="grow stack" style="gap:6px"><h3>Feedback and evaluation</h3>
         <p class="small">${S.o.released ? "Released to Trainee A." : S.o.fb === "ready" ? "Feedback on today's calls is ready. Check it, correct anything off, then release it to the trainee." : "Medic Sim writes feedback from the calls and your Q&As. You check it before the trainee sees anything."}</p>
-        <div class="fbmeta"><span>📞 ${DAY.length} calls</span><span>🎙️ ${sent} of ${DAY.length} Q&As${sent < DAY.length && S.o.fb !== "ready" ? " (works now, missing ones are left out)" : ""}</span></div></div>
-      <div class="fbcta">${S.o.fb === "ready" ? `<button class="btn" data-ostep="4">📝 Open feedback →</button>` : `<button class="btn" data-ofb="1" ${S.o.fb === "generating" ? "disabled" : ""}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>`}</div>
+        <div class="fbmeta"><span>📞 ${DAY.length} calls</span><span>🎙️ ${sent} of ${DAY.length} Q&As${sent < DAY.length && S.o.fb !== "ready" ? " (works now, missing ones are left out)" : ""}</span>${S.o.fb === "ready" && newQA ? `<span class="newqa-note">✨ ${newQA} new Q&A${newQA === 1 ? "" : "s"} since it was made</span>` : ""}</div></div>
+      <div class="fbcta">${S.o.fb === "ready" ? `<button class="btn ghost" data-ofbupd="1">↻ Update feedback</button><button class="btn" data-ostep="4">📝 Open feedback →</button>` : `<button class="btn" data-ofb="1" ${S.o.fb === "generating" ? "disabled" : ""}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>`}</div>
     </section>`;
   return `<div><button class="btn ghost topbtn backbtn" data-oscreen="list">← All trainees</button></div>
     <div class="row"><div class="grow"><p class="eyebrow">Trainee A · Today, Nov 30</p><h2>Q&A checklist</h2><p class="muted">One Q&A for each call, then check the feedback.</p></div>
@@ -1303,7 +1306,7 @@ function oFeedback() {
   const rated = Object.keys(S.o.ev).length;
   return `<div><button class="btn ghost topbtn backbtn" data-oscreen="trainee">← Q&A checklist</button></div>
     <div class="row"><div class="grow"><p class="eyebrow">Trainee A · from ${DAY.length} calls and ${DAY.filter((d) => S.o.done[d.id] && inBasis(d.id)).length} Q&As</p><h2>Feedback and evaluation</h2>
-      <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
+      <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><button class="btn ghost" data-ofbupd="1">↻ Update feedback</button></div>
     ${fresh.length ? `<div class="card newqa"><div class="row"><div class="grow"><b>🎙️ New Q&A available</b><p class="small">${fresh.map((d) => d.title).join(", ")} ${fresh.length === 1 ? "has a Q&A" : "have Q&As"} recorded after this feedback was made.</p></div><button class="btn" data-newqa="1">↻ Update with new Q&A</button></div></div>` : ""}
     ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">They see the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
@@ -1428,9 +1431,9 @@ function officerMain() {
   if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading ${DAY.length} calls and ${DAY.filter((d) => S.o.done[d.id]).length} Q&As for Trainee A.</p></div>`;
   return oFeedback();
 }
-function kickoffFeedback() {
+function kickoffFeedback(updated) {
   S.o.fb = "generating"; S.o.step = 4; S.o.basis = DAY.filter((d) => S.o.done[d.id]).map((d) => d.id); render();
-  setTimeout(() => { S.o.fb = "ready"; if (S.view === "officer") render(); toast("Feedback ready"); }, 1400);
+  setTimeout(() => { S.o.fb = "ready"; if (S.view === "officer") render(); toast(updated ? "Feedback updated" : "Feedback ready"); }, 1400);
 }
 function toggleRec(id) {
   const r = recOf(id);
@@ -1471,6 +1474,11 @@ function bindOfficer() {
   const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = () => toggleRec(rb.dataset.rec);
   const qt = document.querySelector("[data-qa]"); if (qt) qt.oninput = () => { const r = recOf(qt.dataset.qa); r.text = qt.value; const fb = document.querySelector("[data-ofinish]"); if (fb) fb.disabled = !qt.value.trim() || r.state === "rec"; };
   const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; toast("Q&A sent to Medic Sim"); if (allDone()) { S.o.screen = "review"; return kickoffFeedback(); } S.o.screen = "trainee"; render(); };
+  document.querySelectorAll("[data-ofbupd]").forEach((b) => (b.onclick = () => {
+    const add = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)).map((d) => d.id);
+    S.o.qaAdded = [...(S.o.qaAdded || []), ...add]; add.forEach((id) => { S.o.ev[id] = undefined; });
+    S.o.sent = false; S.o.released = false; S.o.screen = "review"; kickoffFeedback(true);
+  }));
   const gk = document.querySelector("[data-ofb]"); if (gk) gk.onclick = () => { S.o.screen = "review"; kickoffFeedback(); };
   const xb = document.querySelector("[data-oxp]"); if (xb) xb.onclick = () => { S.o.showXP = !S.o.showXP; render(); };
   document.querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.ev.split("|"); S.o.ev[id] = v; S.o.sent = false; render(); addXP("f", 10, "ev:" + id); }));
