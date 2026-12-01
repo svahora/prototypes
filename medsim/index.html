@@ -410,6 +410,10 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .mp small { font-size: 9px; color: #7f918c; }
 .mp.hr b { color: #4ade80; } .mp.spo2 b { color: #38c6f4; } .mp.bp b { color: #ff8f8f; font-size: 17px; } .mp.co2 b { color: #f5d547; }
 .mp.off b { color: #2b3a37; }
+.sidetabs { background: var(--surface); flex: none; }
+.sidetabs [aria-pressed="true"] { background: var(--sunk); }
+.sidelog .logcard { display: flex; flex-direction: column; gap: 8px; }
+.tour-tip.welcome { gap: 10px; padding: 20px 22px; }
 .logpop { width: 380px; max-height: min(70vh, 560px); }
 .logpop .logcard { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .logpop .evs { max-height: 380px; }
@@ -895,26 +899,26 @@ function callView() {
   const k = S.call, c = CALLS[k.key];
   const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || (s.need === "arrive" ? k.phase !== "hospital" : !k.did[s.need])) : null;
   const chart = [...c.chart, ...k.chart];
+  const tab = tourOn(LOG_SEL) ? "log" : S.tour ? "patient" : S.sideTab || "patient";
   const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
   return `<div class="callwrap">
     <div class="callbar">
       <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
-      <div class="cb-r">
-        <div class="costwrap"><button class="barbtn" data-go="log" aria-expanded="${!!S.showLog}" aria-controls="logPop">📝 Call log · ${k.events.length}</button>
-        ${S.showLog || tourOn(LOG_SEL) ? `<div class="costpop logpop" id="logPop" role="dialog" aria-label="Call log"><div class="row"><h4 class="grow">📝 Call log${tourOn(LOG_SEL) ? " · example" : ""}</h4><button class="linkish" data-go="log" aria-label="Close">✕</button></div>${logCard(tourOn(LOG_SEL) ? EXAMPLE_LOG : k)}</div>` : ""}</div></div>
     </div>
     <div class="playgrid">
       <section class="convo" aria-label="Conversation">
         <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
         ${step && !S.example ? `<div class="coach bottom"><b>🎓 Coach</b><span class="grow">${esc(step.text)}</span><button class="linkish small" data-go="tour">Show me around</button></div>` : ""}
-        ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Open the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
+        ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Switch to the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
         <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
         ${S.example || k.done ? "" : `<section class="sidecard clockcard">
           <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<div class="clockact"><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>
             <div class="iconrow">${TTS ? `<button class="iconbtn" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}" title="${S.voice ? "Voice on" : "Voice off"}">${S.voice ? "🔊" : "🔇"}</button>` : ""}<button class="iconbtn" id="costBtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-label="What takes time" title="What takes time">⏱️</button></div></div>`}</div></section>`}
-        ${monitorFor(k) + `<section class="sidecard chartcard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
+        <div class="seg sidetabs" role="group" aria-label="Show"><button data-go="side-patient" aria-pressed="${tab === "patient"}">🩺 Patient</button><button data-go="side-log" aria-pressed="${tab === "log"}">📝 Call log · ${k.events.length}</button></div>
+        ${tab === "log" ? `<section class="sidecard sidelog" id="sideLog"><h4>📝 Call log${tourOn(LOG_SEL) ? " · example" : ""}</h4>${logCard(tourOn(LOG_SEL) ? EXAMPLE_LOG : k)}</section>`
+          : monitorFor(k) + `<section class="sidecard chartcard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
     </div></div>`;
 }
@@ -1210,7 +1214,7 @@ function xpModal() {
   </div>`;
 }
 /* Practice-run tour: spotlights each part of the call screen in turn. */
-const LOG_SEL = '#logPop, [data-go="log"]';
+const LOG_SEL = "#sideLog";
 const EXAMPLE_LOG = { used: 400, transStart: 340, hospAt: null, events: [
   { at: 0, kind: "dispatch", text: "Dispatched" }, { at: 15, kind: "say", text: "Scene safe, gloves on." },
   { at: 40, kind: "say", text: "What happened?" }, { at: 70, kind: "say", text: "Checking pulse and feeling in the foot." },
@@ -1219,30 +1223,35 @@ const EXAMPLE_LOG = { used: 400, transStart: 340, hospAt: null, events: [
   { at: 340, kind: "phase", text: "Left scene, transport started" },
 ] };
 const TOUR = [
+  [null, "👋 Welcome to Medic Sim", "This is your practice run. Want a quick look around the call screen first? It takes about a minute."],
   ['[data-go="exitCall"]', "← Scenarios", "Leave the call and go back to your list. Leaving doesn't count the call."],
-  [LOG_SEL, "📝 Call log", "Everything you've said and done, with the time it happened and what it cost. Here's an example from a practice run."],
   [".clockcard .clockbox", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
   ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
   ['[data-go="voice"]', "🔊 Voice", "Reads the call out loud: dispatch, what's happening on scene, and what the patient and bystanders say. Tap to turn it off or back on."],
   ["#costBtn", "⏱️ What takes time", "Each action has a set time cost, the same on every call. Tap here to see the list."],
+  [".sidetabs", "🩺 Patient or call log", "Switch the side panel between your patient (monitor and chart) and the call log."],
   [".mon", "🩺 Monitor", "Appears once you attach the monitor and pulse ox: heart rhythm, heart rate, oxygen, blood pressure and CO2, with live traces. This is an example; on a call it shows your patient's numbers."],
   [".side .chartcard", "📋 Chart", "Fills in as you learn things: the complaint, the history, vitals and what you've given."],
+  [LOG_SEL, "📝 Call log", "Switch from Patient to Call log to see everything you've said and done, with the time it happened and what it cost. Here's an example from a practice run."],
   [".log .msg.radio", "📻 Dispatch", "Every call starts with dispatch from the station. Everything that happens on the call shows up here in the conversation."],
   [".coach.bottom", "🎓 Coach", "In the practice run, tips show up here, just above where you answer. Follow them to finish the call."],
   ["#micBtn, .say", "🎙️ Speak or type", "Say what you'd say or do on scene, as you would for real. There are no buttons to pick from. At the hospital, you give your handoff report here too."],
 ];
 function tourHTML() {
   const i = S.tour.i, [, t, d] = TOUR[i], last = i === TOUR.length - 1;
+  if (i === 0) return `<div class="tour-hole" id="tourHole"></div><div class="tour-tip welcome" id="tourTip" role="dialog" aria-label="Welcome">
+    <b>${t}</b><p>${d}</p>
+    <div class="row"><button class="btn ghost slimq" data-tour="skip">Skip, I'll explore</button><span class="grow"></span><button class="btn slimq" data-tour="next">Show me around →</button></div></div>`;
   return `<div class="tour-hole" id="tourHole"></div><div class="tour-tip" id="tourTip" role="dialog" aria-label="Tour of the call screen">
-    <span class="small muted">${i + 1} of ${TOUR.length}</span><b>${t}</b><p class="small">${d}</p>
-    <div class="row"><button class="linkish small" data-tour="skip">Skip tour</button><span class="grow"></span>${i ? `<button class="btn ghost slimq" data-tour="back">Back</button>` : ""}<button class="btn slimq" data-tour="next">${last ? "Start practicing" : "Next"}</button></div></div>`;
+    <span class="small muted">${i} of ${TOUR.length - 1}</span><b>${t}</b><p class="small">${d}</p>
+    <div class="row"><button class="linkish small" data-tour="skip">Skip tour</button><span class="grow"></span>${i > 1 ? `<button class="btn ghost slimq" data-tour="back">Back</button>` : ""}<button class="btn slimq" data-tour="next">${last ? "Start practicing" : "Next"}</button></div></div>`;
 }
 function placeTour() {
   const hole = document.getElementById && document.getElementById("tourHole"), tip = document.getElementById && document.getElementById("tourTip");
   if (!hole || !tip || !tip.getBoundingClientRect) return;
-  const el = TOUR[S.tour.i][0].split(",").map((q) => document.querySelector(q.trim())).find(Boolean);
+  const sel = TOUR[S.tour.i][0], el = sel && sel.split(",").map((q) => document.querySelector(q.trim())).find(Boolean);
   const W = window.innerWidth, H = window.innerHeight, tw = Math.min(320, W - 24); tip.style.width = tw + "px";
-  if (!el) { hole.style.display = "none"; tip.style.left = (W - tw) / 2 + "px"; tip.style.top = H / 3 + "px"; return; }
+  if (!el) { Object.assign(hole.style, { display: "block", top: H / 2 + "px", left: W / 2 + "px", width: "0px", height: "0px" }); tip.style.left = (W - tw) / 2 + "px"; tip.style.top = H / 3 + "px"; return; }
   if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
   const r = el.getBoundingClientRect(), pad = 6, th = tip.getBoundingClientRect().height;
   Object.assign(hole.style, { display: "block", top: r.top - pad + "px", left: r.left - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
@@ -1341,7 +1350,7 @@ function bindOfficer() {
 
 /* ---------- Behaviour ---------- */
 function startCall(key) {
-  S.showLog = false;
+  S.showLog = false; S.sideTab = "patient";
   S.call = { key, limit: CALLS[key].limit, used: 0, phase: "scene", transStart: null, hospAt: null, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
   S.tour = key === "training" ? { i: 0 } : null;
@@ -1428,10 +1437,11 @@ function go(where) {
     case "startChest": return startCall("chest");
     case "handover": return finishCall();
     case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
-    case "log": S.showLog = !S.showLog; if (S.showLog) S.showCosts = false; return render();
+    case "side-patient": S.sideTab = "patient"; return render();
+    case "side-log": S.sideTab = "log"; return render();
     case "pages": S.showPages = !S.showPages; return render();
     case "settings": S.showSettings = !S.showSettings; return render();
-    case "tour": S.tour = { i: 0 }; return render();
+    case "tour": S.tour = { i: 1 }; return render();
     case "xpmodal": S.showXP = !S.showXP; if (S.showXP) S.showSettings = false; return render();
     case "arrive": if (S.call && S.call.phase === "transport") { arrive(S.call, true); render(); } return;
     case "example": return showExample();
