@@ -1050,8 +1050,8 @@ function officerRail() {
       ${DAY.map((d, i) => `<button class="navbtn" data-ostep="${i + 1}" aria-current="${S.o.step === i + 1}"><span>${i + 1}. ${d.title}</span>${S.o.done[d.id] ? `<span class="pill p-ok">✓ Done</span>` : S.o.step === i + 1 ? `<span class="pill p-info">Now</span>` : ""}</button>`).join("")}</nav>
       <div class="stack" style="gap:6px">${S.o.fb === "ready"
         ? `<button class="btn wide ${S.o.step === 4 ? "" : "ghost"}" data-ostep="4">📝 Open feedback</button>`
-        : `<button class="btn wide" data-ofb="1" ${done && S.o.fb !== "generating" ? "" : "disabled"}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>
-           <span class="small muted">${done ? "Uses every call and its Q&A." : "Unlocks after the last Q&A."}</span>`}</div>` : ""}
+        : `<button class="btn wide" data-ofb="1" ${S.o.fb !== "generating" ? "" : "disabled"}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>
+           <span class="small muted">${done ? "Uses every call and its Q&A." : "Works now; Q&As you haven't sent yet won't be included."}</span>`}</div>` : ""}
   </aside>`;
 }
 const TRAINEES = [
@@ -1101,7 +1101,7 @@ function oFeedback() {
   const rated = Object.keys(S.o.ev).length;
   return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
-    ${allDone() ? "" : `<div class="card"><b>Finish every Q&A first.</b><p class="small">Feedback uses each call and its Q&A. ${DAY.filter((d) => !S.o.done[d.id]).map((d) => d.title).join(", ")} still to go.</p></div>`}
+    ${allDone() ? "" : `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${DAY.filter((d) => !S.o.done[d.id]).map((d) => d.title).join(", ")}. Send those Q&As and generate again for fuller feedback.</p></div>`}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
     ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
         <div class="row" style="gap:6px">${timePills(d)}<span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span>${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
@@ -1114,7 +1114,7 @@ function oFeedback() {
     <p class="err" id="evErr" hidden>Pick what's wrong for each piece marked "Needs work".</p>
     <div class="ofoot"><span>${rated} of ${DAY.length + 1} rated</span>
       <button class="btn ghost" data-oeval="1" ${rated && !S.o.sent ? "" : "disabled"}>${S.o.sent ? "Evaluation sent" : "Send evaluation"}</button>
-      <button class="btn" data-orel="1" ${S.o.released || !allDone() ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
+      <button class="btn" data-orel="1" ${S.o.released ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
 }
 const PAGES = {
   trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
@@ -1156,11 +1156,11 @@ function splash() {
 function officerMain() {
   if (S.o.screen === "list") return oList();
   if (S.o.step <= DAY.length) return oRound(DAY[S.o.step - 1]);
-  if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading 3 calls and 3 Q&As for Trainee A.</p></div>`;
+  if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading 3 calls and ${DAY.filter((d) => S.o.done[d.id]).length} Q&As for Trainee A.</p></div>`;
   return oFeedback();
 }
 function kickoffFeedback() {
-  if (!allDone()) return; S.o.fb = "generating"; S.o.step = 4; render();
+  S.o.fb = "generating"; S.o.step = 4; render();
   setTimeout(() => { S.o.fb = "ready"; if (S.view === "officer") render(); toast("Feedback ready"); }, 1400);
 }
 function toggleRec(id) {
