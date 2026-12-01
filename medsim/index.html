@@ -1765,7 +1765,11 @@ function route() {
   S.example = false;
   if (h === "trainee" || T_PAGES[h]) { S.view = "trainee"; if (T_PAGES[h]) T_PAGES[h](); }
   else if (h === "officer" || O_PAGES[h]) { S.view = "officer"; if (O_PAGES[h]) O_PAGES[h](); }
-  else S.view = "splash";
+  else {
+    /* Home: next time either journey opens on its welcome page, not wherever it was left (like a finished call). */
+    S.view = "splash"; S.tScreen = "intro"; S.example = false; S.tour = null; if (S.call) S.call.done = true; clearInterval(tick);
+    if (S.o) S.o.screen = "intro";
+  }
   window.scrollTo && window.scrollTo(0, 0); render();
 }
 window.addEventListener("hashchange", route);
