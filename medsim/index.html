@@ -581,11 +581,11 @@ const CALLS = {
     ],
     coachSteps: [
       { need: "routine", text: "Type everything you say or do. Start by calling scene safety and PPE. You're checked on it every call." },
-      { need: "ask", text: "Ask him what happened. Talking is free: the clock doesn't jump." },
-      { need: "cms", text: "Check the pulse and feeling in his foot. Actions cost time; the list on the right shows how much." },
+      { need: "ask", text: "Ask what happened. Talking is free: the clock doesn't jump." },
+      { need: "cms", text: "Check the pulse and feeling in the injured foot. Actions cost time; the list on the right shows how much." },
       { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
-      { need: "move", text: "Get him on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
-      { need: "arrive", text: "Keep caring for him on the way. You arrive when the clock reaches zero, or say \"we've arrived\" (or tap Skip to arrival) to get there sooner." },
+      { need: "move", text: "Get the patient on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
+      { need: "arrive", text: "Keep caring for the patient on the way. You arrive when the clock reaches zero, or say \"we've arrived\" (or tap Skip to arrival) to get there sooner." },
       { need: "end", text: "Give your handoff report to the nurse, for example \"Handing over: 15-year-old with a right ankle injury...\". That ends the call." },
     ],
   },
@@ -623,8 +623,8 @@ const QUESTIONS = [
   "What was your first impression when you walked in, and what gave it to you?",
   "Walk me through the order you did things in. Why that order?",
   "When did you get the 12-lead, and what did it change for you?",
-  "Where would you take him, and why there?",
-  "What would you have done if his pressure dropped after the nitro?",
+  "Where would you take the patient, and why there?",
+  "What would you have done if the pressure dropped after the nitro?",
 ];
 const REASONS = ["Clinically wrong", "Missed something", "Too harsh", "Too soft", "Not how we say it", "Other"];
 
@@ -768,9 +768,9 @@ const timeTag = (c) => {
 };
 const EXAMPLE = [
   [20, "Scene safe, gloves on. One patient."], [35, "Sir, I'm with the ambulance. Tell me about the pain."], [25, "Any allergies or medications? Any erectile dysfunction medicine?"],
-  [15, "Putting him on the monitor and pulse ox."], [10, "Getting a blood pressure."], [15, "Running a 12 lead."], [20, "Oxygen by nasal cannula."],
-  [15, "Giving him aspirin to chew."], [20, "Get the stretcher, let's load him."],
-  [40, "Nitro under the tongue."], [50, "Starting an IV in his left arm."], [60, "How's the pain now, sir?"],
+  [15, "Putting the monitor and pulse ox on."], [10, "Getting a blood pressure."], [15, "Running a 12 lead."], [20, "Oxygen by nasal cannula."],
+  [15, "Giving aspirin to chew."], [20, "Get the stretcher, let's load up."],
+  [40, "Nitro under the tongue."], [50, "Starting an IV in the left arm."], [60, "How's the pain now, sir?"],
 ];
 function showExample() {
   const was = S.voice; S.voice = false; S.example = true; clearInterval(tick);
@@ -962,7 +962,7 @@ function makeDraft() {
   const k = S.call, d = k.did, at = k.at, order = k.order, before = (a, b) => order.indexOf(a) > -1 && order.indexOf(a) < order.indexOf(b);
   const firstTx = order.findIndex((a) => ["o2", "asa", "iv", "ntg"].includes(a));
   const askedFirst = !!d.ask && (firstTx < 0 || order.indexOf("ask") < firstTx);
-  const routine = [{ t: "Scene safety and PPE said out loud", ok: !!d.routine }, { t: "Assessed him before treating", ok: askedFirst }, { t: "Full set of vitals", ok: !!(d.monitor && d.bp) }];
+  const routine = [{ t: "Scene safety and PPE said out loud", ok: !!d.routine }, { t: "Assessed the patient before treating", ok: askedFirst }, { t: "Full set of vitals", ok: !!(d.monitor && d.bp) }];
   const clinical = [
     { t: "12-lead acquired", ok: !!d.ecg }, { t: "12-lead within 10 minutes", ok: !!d.ecg && at.ecg <= 600 }, { t: "Aspirin given", ok: !!d.asa },
     { t: "Asked about medicines before nitro", ok: !!d.ntg && before("meds", "ntg") }, { t: "Blood pressure before nitro", ok: !!d.ntg && before("bp", "ntg") }, { t: "Moved to the truck", ok: !!d.move },
@@ -972,13 +972,13 @@ function makeDraft() {
   if (d.ntg && !before("bp", "ntg")) critical.push("Nitroglycerin given without a blood pressure first.");
   const strengths = [], improve = [];
   if (d.routine) strengths.push("You called scene safety and PPE before anything else."); else improve.push("Say scene safety and PPE out loud on every call. It wasn't said on this one.");
-  if (d.ecg && at.ecg <= 600) strengths.push("You got the 12-lead early and saw the ST elevation."); else if (d.ecg) improve.push("The 12-lead came late. On chest pain, get it in the first 10 minutes."); else improve.push("No 12-lead. On chest pain it's the test that decides where he goes.");
+  if (d.ecg && at.ecg <= 600) strengths.push("You got the 12-lead early and saw the ST elevation."); else if (d.ecg) improve.push("The 12-lead came late. On chest pain, get it in the first 10 minutes."); else improve.push("No 12-lead. On chest pain it's the test that decides where the patient goes.");
   if (d.asa) strengths.push("Aspirin went in early.");
-  if (!askedFirst) improve.push("Treatment started before you'd asked about his pain. Assess first, then treat.");
+  if (!askedFirst) improve.push("Treatment started before you'd asked about the pain. Assess first, then treat.");
   const routineN = routine.filter((r) => r.ok).length, clinicalN = clinical.filter((r) => r.ok).length;
   return { routine, clinical, critical, routineN, clinicalN, cleared: routineN === routine.length && !critical.length && clinicalN >= 4,
     strengths: [strengths[0] || "You stayed with the call to the end.", strengths[1] || ""], improve: [improve[0] || "Keep the same order next time.", improve[1] || ""],
-    truth: "An inferior heart attack (STEMI). The 12-lead showed ST elevation in II, III and aVF. He needed a hospital that can open the artery, and every minute on scene counted." };
+    truth: "An inferior heart attack (STEMI). The 12-lead showed ST elevation in II, III and aVF. The patient needed a hospital that can open the artery, and every minute on scene counted." };
 }
 
 /* ---------- Officer ---------- */
@@ -987,20 +987,20 @@ const DAY = [
   { id: "chest", title: "Chest pain", img: "photos/chest.jpg", scene: "6:40", transport: "15:00", sceneTarget: "8:00", transTarget: "15:00", routine: "3/3", clinical: "5/6", critical: 0,
     qs: [
       ["You gave nitro before the 12-lead was back. What were you weighing when you made that call?", "Order of nitro, blood pressure and 12-lead"],
-      ["What on the 12-lead changed where you took him?", "Destination reasoning for a STEMI"],
+      ["What on the 12-lead changed where you took the patient?", "Destination reasoning for a STEMI"],
       ["You started the IV in the truck instead of on scene. Was that planned?", "Scene time strategy"],
-      ["If his pressure had dropped to 90 after the nitro, what would you have done next?", "Backup plan if he gets worse"],
+      ["If the pressure had dropped to 90 after the nitro, what would you have done next?", "Backup plan if the patient gets worse"],
       ["What made this a Priority 1 transport for you?", "Transport priority"],
     ],
-    worked: ["Called scene safety and PPE, then went straight to the pain history.", "12-lead done at 4:45 and read correctly as an inferior STEMI.", "Loaded him at 6:40 and gave nitro and started the IV in the truck, which kept scene time short."],
-    qa: ["Explained he held nitro until he had a blood pressure, and named the inferior heart attack as the reason to be careful.", "Unsure what he'd do if the pressure dropped: said \"stop the nitro\" but not what he'd do next."] },
+    worked: ["Called scene safety and PPE, then went straight to the pain history.", "12-lead done at 4:45 and read correctly as an inferior STEMI.", "Loaded the patient at 6:40 and gave nitro and started the IV in the truck, which kept scene time short."],
+    qa: ["Explained holding nitro until there was a blood pressure, and named the inferior heart attack as the reason to be careful.", "Unsure what to do if the pressure dropped: said \"stop the nitro\" but not what came next."] },
   { id: "sob", title: "Short of breath", img: "photos/sob.svg", scene: "9:05", transport: "12:00", sceneTarget: "6:00", transTarget: "12:00", routine: "3/3", clinical: "4/6", critical: 0,
     qs: [
-      ["What told you this was fluid on the lungs and not asthma?", "How he formed his impression"],
-      ["Why did you sit him upright before anything else?", "Positioning as a first treatment"],
+      ["What told you this was fluid on the lungs and not asthma?", "How the impression was formed"],
+      ["Why did you sit the patient upright before anything else?", "Positioning as a first treatment"],
       ["What would have made you start CPAP?", "Treatment criteria"],
     ],
-    worked: ["Sat him upright first and got a full set of vitals.", "Spent 9:05 on scene, most of it on history before any treatment."],
+    worked: ["Sat the patient upright first and got a full set of vitals.", "Spent 9:05 on scene, most of it on history before any treatment."],
     qa: ["Explained the fluid picture well: swollen legs, crackles, sleeping on stacked pillows.", "Hesitated on CPAP and wasn't sure of the service's criteria."] },
   { id: "fall", title: "Lift assist", img: "photos/fall.svg", scene: "7:20", transport: "6:10", sceneTarget: "10:00", transTarget: "8:00", routine: "2/3", clinical: "3/5", critical: 0,
     qs: [
@@ -1008,7 +1008,7 @@ const DAY = [
       ["Why do you think she fell?", "Looking for the cause, not just the fall"],
     ],
     worked: ["Checked her for injuries before lifting and asked how she fell.", "Didn't ask why she fell (dizziness, new medicines), and skipped the full set of vitals."],
-    qa: ["Said he'd \"lift her and go\" if she declined transport, so the refusal process and fall-risk check were missed."] },
+    qa: ["Said they'd \"lift her and go\" if she declined transport, so the refusal process and fall-risk check were missed."] },
 ];
 /* Time vs the officer's suggested time: flagged when more than 25% over or under. */
 const secs = (t) => { const [m, x] = t.split(":").map(Number); return m * 60 + x; };
@@ -1026,11 +1026,11 @@ const timePills = (d) => [["Scene", d.scene, d.sceneTarget], ["Transport", d.tra
 const scorePills = (d) => lightPill(scoreLight(d.routine), "Routine", d.routine, "", "Routine items said") + lightPill(scoreLight(d.clinical), "Clinical", d.clinical, "", "Clinical checklist");
 const timeFlags = () => DAY.flatMap((d) => [["scene", d.scene, d.sceneTarget], ["transport", d.transport, d.transTarget]].map(([lab, a, t]) => {
   const f = timeFlag(a, t); if (!f) return null;
-  return `${d.title}: ${lab} time ${a} vs your suggested ${t}, ${f.diff} ${f.over ? "longer" : "shorter"} (${f.pct}%). ${f.over ? "Worth asking what took the time." : lab === "scene" ? "Check the assessment wasn't rushed." : "He may have skipped ahead to arrival."}`;
+  return `${d.title}: ${lab} time ${a} vs your suggested ${t}, ${f.diff} ${f.over ? "longer" : "shorter"} (${f.pct}%). ${f.over ? "Worth asking what took the time." : lab === "scene" ? "Check the assessment wasn't rushed." : "They may have skipped ahead to arrival."}`;
 }).filter(Boolean));
-const DAY_OVERALL = ["Strength across the day: the routine is said on every call, and he gets to the key test (12-lead, vitals) faster.", "Recurring gap: the backup plan. In all three Q&As he struggled to say what he'd do if the patient got worse.", "Scene time is improving: 9:05, then 7:20, then 6:40.", "Focus for next time: one call where the patient gets worse, then ask him to talk through his backup plan before he acts."];
+const DAY_OVERALL = ["Strength across the day: the routine is said on every call, and they get to the key test (12-lead, vitals) faster.", "Recurring gap: the backup plan. In all three Q&As they struggled to say what they'd do if the patient got worse.", "Scene time is improving: 9:05, then 7:20, then 6:40.", "Focus for next time: one call where the patient gets worse, then ask them to talk through their backup plan before acting."];
 const SAMPLE_QA = {
-  chest: "Q: You gave nitro before the 12-lead was back. What were you weighing?\nA: I had a pressure of 148, he wasn't on any ED meds, and the pain was bad. Looking back I'd have waited the extra minute for the 12-lead.\n\nQ: If his pressure had dropped to 90 after the nitro, what would you have done?\nA: Stop the nitro. Then... lay him flat I guess. I'm not sure what else.",
+  chest: "Q: You gave nitro before the 12-lead was back. What were you weighing?\nA: I had a pressure of 148, he wasn't on any ED meds, and the pain was bad. Looking back I'd have waited the extra minute for the 12-lead.\n\nQ: If the pressure had dropped to 90 after the nitro, what would you have done?\nA: Stop the nitro. Then... lay him flat I guess. I'm not sure what else.",
   sob: "Q: What told you this was fluid and not asthma?\nA: The swollen legs, crackles at the bases, and his wife said he's been sleeping in the chair.\n\nQ: What would have made you start CPAP?\nA: If his sats stayed low on oxygen. I'm not sure of our exact criteria.",
   fall: "Q: What did you check before lifting her?\nA: Her hips and her head. I didn't really ask why she fell.\n\nQ: Why do you think she fell?\nA: She said she got up too fast. I didn't check her blood pressure standing.",
 };
@@ -1100,10 +1100,10 @@ function oRound(d) {
         <div class="reccard ${r.state}">
           <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
           <button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : r.state === "done" ? "● Record again" : "● Start Q&A recording"}</button>
-          <p class="small muted">Tell him you're recording. ${DICT ? "Your mic writes the conversation out below." : "In this prototype a sample transcript appears when you stop."}</p></div>
+          <p class="small muted">Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out below." : "In this prototype a sample transcript appears when you stop."}</p></div>
         ${S.o.hideTx ? "" : `<label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea data-qa="${d.id}" style="min-height:170px">${esc(r.text)}</textarea></label>`}
         </div></section>
-      <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about his strategy on this call. Your choices train the Question AI.</p>
+      <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about their strategy on this call. Your choices train the Question AI.</p>
         ${d.qs.map(card).join("")}
         ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
         <form class="say addq" data-round="${d.id}" style="padding:0;border:0"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn ghost" type="submit">Add</button></form></section>
@@ -1135,11 +1135,11 @@ function oFeedback() {
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
     ${fresh.length ? `<div class="card newqa"><div class="row"><div class="grow"><b>🎙️ New Q&A available</b><p class="small">${fresh.map((d) => d.title).join(", ")} ${fresh.length === 1 ? "has a Q&A" : "have Q&As"} recorded after this feedback was made.</p></div><button class="btn" data-newqa="1">↻ Update with new Q&A</button></div></div>` : ""}
     ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
-    ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
+    ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">They see the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
     ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
         <div class="row" style="gap:6px">${timePills(d)}${scorePills(d)}${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
       ${[["Scene", d.scene, d.sceneTarget], ["Transport", d.transport, d.transTarget]].map(([lab, a, t]) => { const f = timeFlag(a, t); return f ? `<p class="tflag">⚠ ${lab} time ${a} is ${f.diff} ${f.over ? "over" : "under"} your suggested ${t}.</p>` : ""; }).join("")}
-      <div class="cols tight"><div><b class="small">How he worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div class="cols tight"><div><b class="small">How they worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div><b class="small">What the Q&A showed</b>${inBasis(d.id) && S.o.done[d.id] ? `<ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small muted">No Q&A in this version yet.</p>`}</div></div>
       ${S.o.qaAdded && S.o.qaAdded.includes(d.id) ? `<div class="revised"><span class="pill p-ok">Updated with new Q&A</span></div>` : ""}${revBlock(d.id)}
       ${evRow(d.id)}</section>`).join("")}
@@ -1374,7 +1374,7 @@ $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
 const T_PAGES = {
   "t-welcome": () => { S.tScreen = "intro"; }, "t-scenarios": () => { S.tScreen = "home"; },
   "t-practice": () => startCall("training"), "t-call": () => startCall("chest"),
-  "t-transport": () => { startCall("chest"); ["Scene safe, gloves on", "Tell me about the pain", "monitor and a BP", "Running a 12 lead", "aspirin", "get the stretcher and load him"].forEach(handleSay); },
+  "t-transport": () => { startCall("chest"); ["Scene safe, gloves on", "Tell me about the pain", "monitor and a BP", "Running a 12 lead", "aspirin", "get the stretcher and load the patient"].forEach(handleSay); },
   "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
 };
 const O_PAGES = {
