@@ -79,7 +79,8 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .demobtn { animation: none; } }
 a.backbtn { text-decoration: none; display: inline-block; }
 .seg.lefttabs { margin: 14px 18px 0; background: var(--surface); flex: none; grid-template-columns: 1.4fr 1fr 1fr; }
-.lefttabs [aria-pressed="true"] { background: var(--sunk); }
+.seg.lefttabs [aria-pressed="true"], .seg.sidetabs [aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.seg.lefttabs button:not([aria-pressed="true"]):hover, .seg.sidetabs button:not([aria-pressed="true"]):hover { color: var(--ink); }
 .msg .mt { display: block; font: 600 11px var(--mono); opacity: .8; margin-bottom: 2px; }
 .phasediv { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 600 12px var(--mono); }
 .phasediv::before, .phasediv::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
@@ -464,7 +465,6 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .mp.hr b { color: #4ade80; } .mp.spo2 b { color: #38c6f4; } .mp.bp b { color: #ff8f8f; font-size: 17px; } .mp.co2 b { color: #f5d547; }
 .mp.off b { color: #2b3a37; }
 .sidetabs { background: var(--surface); flex: none; }
-.sidetabs [aria-pressed="true"] { background: var(--sunk); }
 .sidelog .logcard { display: flex; flex-direction: column; gap: 8px; }
 .tour-tip.welcome { gap: 10px; padding: 20px 22px; }
 .logpop { width: 380px; max-height: min(70vh, 560px); }
