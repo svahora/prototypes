@@ -1135,7 +1135,7 @@ function oRound(d) {
       ${S.o.done[d.id] ? `<span class="pill p-ok">Q&A done</span>` : ""}</div>
       <div class="row" style="gap:6px">${timePills(d)}${scorePills(d)}</div></header>
     <div class="stack" style="gap:22px">
-      <section class="stack recsec"><div class="row"><h3 class="grow">Q&A recording</h3><button class="btn ghost slimq" data-tx="1" aria-pressed="${!S.o.hideTx}">${S.o.hideTx ? "Show transcript" : "Hide transcript"}</button></div>
+      <section class="stack recsec"><div class="row" style="gap:12px"><h3>Q&A recording</h3><button class="btn ghost slimq" data-tx="1" aria-pressed="${!S.o.hideTx}">${S.o.hideTx ? "Show transcript" : "Hide transcript"}</button></div>
         <div class="recgrid ${S.o.hideTx ? "solo" : ""}">
         <div class="reccard ${r.state}">
           <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
