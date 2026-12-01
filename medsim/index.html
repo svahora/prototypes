@@ -1177,7 +1177,7 @@ function oFeedback() {
     ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">They see the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
     ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
-        <div class="row" style="gap:6px">${timePills(d)}${scorePills(d)}${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
+        <div class="row" style="gap:6px;margin-top:10px">${timePills(d)}${scorePills(d)}${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
       ${[["Scene", d.scene, d.sceneTarget], ["Transport", d.transport, d.transTarget]].map(([lab, a, t]) => { const f = timeFlag(a, t); return f ? `<p class="tflag">⚠ ${lab} time ${a} is ${f.diff} ${f.over ? "over" : "under"} your suggested ${t}.</p>` : ""; }).join("")}
       <div class="cols tight"><div><b class="small">How they worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div><b class="small">What the Q&A showed</b>${inBasis(d.id) && S.o.done[d.id] ? `<ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small muted">No Q&A in this version yet.</p>`}</div></div>
