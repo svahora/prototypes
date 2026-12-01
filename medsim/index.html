@@ -419,6 +419,9 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .logpop { width: 380px; max-height: min(70vh, 560px); }
 .logpop .logcard { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .logpop .evs { max-height: 380px; }
+.exsec { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.chk.s-example { background: var(--sunk); border-style: dashed; }
+.chk.s-example .box { background: var(--muted); border-color: var(--muted); color: var(--surface); }
 </style>
 
 <div class="wrap">
@@ -681,7 +684,11 @@ function homeView() {
     <div class="meterbar" aria-hidden="true"><i style="width:${(done / total) * 100}%"></i></div>
     <ol class="checks">${S.calls.map(row).join("")}</ol>
     ${cur ? "" : `<div class="card"><b>🎉 All scenarios done.</b><p class="small">Your training officer will send feedback on each one.</p></div>`}
-    <div class="row small"><button class="linkish" data-go="example">👀 See a completed example call</button><button class="linkish" data-go="intro">❔ How it works</button></div>`;
+    <div class="exsec"><p class="eyebrow">👀 Example</p>
+      <ol class="checks"><li class="chk s-example"><span class="box" aria-hidden="true">✓</span><img class="thumb" src="photos/chest.jpg" alt="">
+        <div class="grow"><b>Chest pain · completed call</b><span class="small muted">See a full call: conversation, monitor, chart and call log</span></div>
+        <span class="time">⏱️ 18:05 <span class="muted">/ 20:00</span></span><span class="pill p-dim">Example</span><div class="chk-a"><button class="btn ghost" data-go="example">👀 View</button></div></li></ol></div>
+    <div class="row small"><button class="linkish" data-go="intro">❔ How it works</button></div>`;
 }
 function plethSvg() {
   let d = "M0 30"; for (let i = 0; i < 8; i++) { const x = i * 50; d += ` C${x + 8} 30 ${x + 12} 6 ${x + 20} 8 S${x + 30} 26 ${x + 34} 22 S${x + 44} 30 ${x + 50} 30`; }
