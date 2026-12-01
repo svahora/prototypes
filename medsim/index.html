@@ -798,6 +798,7 @@ function render() {
   if (S.view === "officer") {
     /* Officer pages scroll inside the frame, like the trainee call. Keep the scroll spot on re-render of the same page. */
     const key = S.o.screen + ":" + S.o.step, old = $("#app [data-keepscroll]"), keep = old && app.dataset.okey === key ? old.scrollTop : 0;
+    if (S.o.screen === "intro") { app.className = "app full"; app.innerHTML = `<div class="introwrap"><div class="center">${oIntro()}</div></div>`; bind(); bindOfficer(); return; }
     const qa = S.o.screen === "review" && S.o.step <= DAY.length;
     app.className = qa ? "app full" : "app full inscroll"; app.dataset.okey = key;
     app.innerHTML = qa ? oRound(DAY[S.o.step - 1]) : `<div class="main" data-keepscroll="1">${officerMain()}</div>`; bind(); bindOfficer();
@@ -843,6 +844,17 @@ function intro() {
   return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(TILES)}
     </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
+}
+/* Officer's welcome, the same shape as the trainee's. */
+const O_TILES = [
+  ["🎙️", "A Q&A after every call", "Talk each call through with the trainee. Medic Sim suggests the questions."],
+  ["✅", "You check the feedback", "It's written from the calls and Q&As. Nothing reaches the trainee until you release it."],
+  ["🧠", "It learns from you", "Your approvals and ratings make the next suggestions better."],
+];
+function oIntro() {
+  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+    ${tiles(O_TILES)}
+    </div><div class="cta"><button class="btn" data-oscreen="list">📋 See your trainees</button>`;
 }
 function trained() {
   return `<p class="eyebrow">🎓 Training complete</p><h2>You know the controls.</h2>
@@ -1153,7 +1165,7 @@ const DAY_LOGS = {
 };
 const QREASONS = ["Not relevant", "Already clear from the call", "Leading", "Clinically off", "Too long", "Other"];
 const FREASONS = ["Inaccurate", "Missed something", "Too harsh", "Too soft", "Not actionable", "Other"];
-S.o = { qrn: {}, ver: {}, rev: {}, basis: null, qaAdded: [], screen: "list", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
+S.o = { qrn: {}, ver: {}, rev: {}, basis: null, qaAdded: [], screen: "intro", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
 let recTick = null;
 const qid = (d, i) => d.id + ":" + i;
 const recOf = (id) => S.o.rec[id] || (S.o.rec[id] = { state: "idle", secs: 0, text: "" });
@@ -1179,7 +1191,8 @@ const TRAINEES = [
   { name: "Trainee C", ini: "C", sub: "Hasn't started", pill: ["p-dim", "Not started"], link: "medicsim.app/join/c8r4tz" },
 ];
 function oList() {
-  return `<div class="row"><div class="grow"><h2>Your trainees</h2><p class="muted">Pick a trainee to review today's calls, or add a new one.</p></div>
+  return `<div><button class="btn ghost topbtn backbtn" data-oscreen="intro">← Back</button></div>
+    <div class="row"><div class="grow"><h2>Your trainees</h2><p class="muted">Pick a trainee to review today's calls, or add a new one.</p></div>
       <button class="btn" data-oadd="1">＋ Add trainee</button></div>
     <ol class="checks">${TRAINEES.map((t, i) => `<li class="chk ${t.open ? "s-current" : "s-todo"}${S.o.freshT === i ? " fresh" : ""}"><span class="avatar" aria-hidden="true">${esc(t.ini)}</span>
       <div class="grow"><b>${esc(t.name)}</b><span class="small muted">${esc(t.sub)}</span></div><span class="pill ${t.pill[0]}">${t.pill[1]}</span>
@@ -1309,7 +1322,7 @@ function oFeedback() {
 }
 const PAGES = {
   trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-done-practice", "Practice done"], ["t-done", "Call complete"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
-  officer: [["o-trainees", "Trainee list"], ["o-checklist", "Q&A checklist"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
+  officer: [["o-welcome", "Welcome"], ["o-trainees", "Trainee list"], ["o-checklist", "Q&A checklist"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
 function xpModal() {
@@ -1662,7 +1675,7 @@ const T_PAGES = {
   "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
 };
 const O_PAGES = {
-  "o-trainees": () => { S.o.screen = "list"; }, "o-checklist": () => { S.o.screen = "trainee"; },
+  "o-welcome": () => { S.o.screen = "intro"; }, "o-trainees": () => { S.o.screen = "list"; }, "o-checklist": () => { S.o.screen = "trainee"; },
   "o-qa-chest": () => { S.o.screen = "review"; S.o.step = 1; }, "o-qa-sob": () => { S.o.screen = "review"; S.o.step = 2; }, "o-qa-fall": () => { S.o.screen = "review"; S.o.step = 3; },
   "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; S.o.basis = ["chest", "sob"]; },
 };
