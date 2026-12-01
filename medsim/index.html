@@ -338,7 +338,7 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
 .bar-l { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .bar-r { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.bar-r .themebtn { margin-left: auto; }
+.bar-r { justify-content: flex-end; }
 .topbtn { padding: 8px 12px; font-size: 13px; }
 .topbar .clock { color: var(--ink); font-size: 36px; }
 .topbar .clock small { color: var(--muted); }
@@ -347,7 +347,7 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .topbar .clockbox { text-align: center; }
 .topbar .flash { left: -80px; right: -80px; text-align: center; color: var(--warn); }
 .topbar .costpop { left: 0; right: auto; }
-@media (max-width: 860px) { .topbar { grid-template-columns: 1fr; } .bar-r .themebtn { margin-left: 0; } }
+@media (max-width: 860px) { .topbar { grid-template-columns: 1fr auto; } .bar-c { display: none; } }
 .clockcard { align-items: center; padding: 16px 16px 26px; }
 .clockcard .clockbox { text-align: center; }
 .clockcard .clock { color: var(--ink); font-size: 48px; text-align: center; }
@@ -490,6 +490,19 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 a.linkish { text-decoration: none; align-self: flex-start; }
 .ostep.four { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 960px) { .ostep.four { grid-template-columns: 1fr 1fr; } }
+.pagespop { right: 0; left: auto; width: 260px; gap: 2px; }
+.pagespop a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.pagespop a:hover, .pagespop a:focus-visible { background: var(--sunk); }
+a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
+.jcol { display: flex; flex-direction: column; gap: 8px; }
+.jpages summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); padding: 4px 2px; }
+.jpages a { display: block; padding: 5px 2px; font-size: 14px; color: var(--accent); text-decoration: none; }
+.xpwrap { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.rail { min-height: 100%; }
+.navbtn span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .spinner { animation: spin .9s linear infinite; } }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 
 <div class="wrap">
@@ -665,7 +678,7 @@ function topbarCall() {
   };
 }
 function render() {
-  const tb = { back: "", center: "", tools: "" };
+  const tb = { back: "", center: "", tools: S.view === "splash" ? "" : pagesMenu() + `<a class="btn ghost topbtn" href="#">⇄ Journeys</a>` };
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
@@ -711,7 +724,7 @@ const TILES = [
 const tiles = (list) => `<div class="tiles${list.length === 3 ? " three" : ""}">${list.map(([e, t, d]) => `<div class="tile"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}</div>`;
 function intro() {
   const fresh = S.calls.every((c) => c.status === "new");
-  return `<a class="linkish small" href="#">⇄ Choose a journey</a><p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(TILES)}
     </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
 }
@@ -999,12 +1012,19 @@ function addXP(k, n, key) {
   toast(after > before ? `🎉 ${AIS[k][0].slice(3)} reached level ${after + 1}` : `+${n} XP · ${AIS[k][0].slice(3)}`);
 }
 function officerRail() {
-  const inReview = S.o.screen === "review";
+  const inReview = S.o.screen === "review", done = allDone();
+  const lv = (k) => Math.floor(S.o.xp[k] / XP_LEVEL) + 1;
   return `<aside class="rail">
     ${inReview ? `<button class="linkish" data-oscreen="list">← All trainees</button>` : ""}
     <div><p class="eyebrow">Training officer</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">${inReview ? "Trainee A" : "Your trainees"}</b>${inReview ? `<p class="small muted">Today · 3 calls</p>` : ""}</div>
-    <div class="stack"><p class="eyebrow">Your AI is learning</p>${xpCard("q")}${xpCard("f")}<p class="small muted">Every approval, rejection and rating you give earns XP and makes the next suggestions better.</p></div>
-    <a class="linkish small" href="#">⇄ Choose a journey</a>
+    ${inReview ? `<nav class="stack" style="gap:4px" aria-label="Q&A rounds"><p class="eyebrow">Q&A after each call</p>
+      ${DAY.map((d, i) => `<button class="navbtn" data-ostep="${i + 1}" aria-current="${S.o.step === i + 1}"><span>${i + 1}. ${d.title}</span>${S.o.done[d.id] ? `<span class="pill p-ok">✓ Done</span>` : S.o.step === i + 1 ? `<span class="pill p-info">Now</span>` : ""}</button>`).join("")}</nav>
+      <div class="stack" style="gap:6px">${S.o.fb === "ready"
+        ? `<button class="btn wide ${S.o.step === 4 ? "" : "ghost"}" data-ostep="4">📝 Open feedback</button>`
+        : `<button class="btn wide" data-ofb="1" ${done && S.o.fb !== "generating" ? "" : "disabled"}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>
+           <span class="small muted">${done ? "Uses every call and its Q&A." : "Unlocks after the last Q&A."}</span>`}</div>` : ""}
+    <div class="xpwrap">${S.o.showXP ? `<div class="stack xppanel">${xpCard("q")}${xpCard("f")}<p class="small muted">Every approval, rejection and rating you give earns XP and makes the next suggestions better.</p></div>` : ""}
+      <button class="btn ghost wide" data-oxp="1" aria-expanded="${!!S.o.showXP}">🧠 AI learning · Lv ${lv("q")} · Lv ${lv("f")}</button></div>
   </aside>`;
 }
 const TRAINEES = [
@@ -1045,14 +1065,14 @@ function oRound(d) {
         <label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea data-qa="${d.id}" style="min-height:160px">${esc(r.text)}</textarea></label></section>
     </div>
     <div class="ofoot"><span>${qs.length} question${qs.length === 1 ? "" : "s"} approved</span>
-      <button class="btn" data-ofinish="${d.id}" ${r.text && r.state !== "rec" ? "" : "disabled"}>${next ? `Send Q&A · trainee goes to ${next.title} →` : "Send Q&A · go to feedback →"}</button></div>`;
+      <button class="btn" data-ofinish="${d.id}" ${r.text && r.state !== "rec" ? "" : "disabled"}>${next ? `Send Q&A · trainee goes to ${next.title} →` : "Send Q&A · ✨ generate feedback"}</button></div>`;
 }
 function oFeedback() {
   const evRow = (id) => { const v = S.o.ev[id];
     return `<div class="evrow"><span class="small muted">Is this feedback right?</span><button class="btn slimq ${v === "up" ? "" : "ghost"}" data-ev="${id}|up" aria-pressed="${v === "up"}">👍 Accurate</button><button class="btn ghost slimq ${v === "down" ? "rej" : ""}" data-ev="${id}|down" aria-pressed="${v === "down"}">👎 Needs work</button></div>
       ${v === "down" ? `<div class="reasons" role="group" aria-label="What's wrong">${FREASONS.map((r) => `<button data-er="${id}|${r}" aria-pressed="${S.o.er[id] === r}">${r}</button>`).join("")}</div><textarea class="evnote" data-en="${id}" placeholder="What should it have said?">${esc(S.o.en[id] || "")}</textarea>` : ""}`; };
   const rated = Object.keys(S.o.ev).length;
-  return `<div class="row"><div class="grow"><p class="eyebrow">Step 3 · Trainee A · from the calls and the Q&A</p><h2>Feedback and evaluation</h2>
+  return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
     ${allDone() ? "" : `<div class="card"><b>Finish every Q&A first.</b><p class="small">Feedback uses each call and its Q&A. ${DAY.filter((d) => !S.o.done[d.id]).map((d) => d.title).join(", ")} still to go.</p></div>`}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
@@ -1067,15 +1087,42 @@ function oFeedback() {
       <button class="btn ghost" data-oeval="1" ${rated && !S.o.sent ? "" : "disabled"}>${S.o.sent ? "Evaluation sent" : "Send evaluation"}</button>
       <button class="btn" data-orel="1" ${S.o.released || !allDone() ? "disabled" : ""}>${S.o.released ? "Released" : "Release to Trainee A"}</button></div>`;
 }
+const PAGES = {
+  trainee: [["t-welcome", "Welcome"], ["t-scenarios", "Scenario list"], ["t-practice", "Practice call (coached)"], ["t-call", "Chest pain call"], ["t-transport", "Chest pain · transport"], ["t-qa", "Q&A with your officer"], ["t-example", "Completed example call"], ["t-feedback", "Released feedback"]],
+  officer: [["o-trainees", "Trainee list"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
+};
+const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
+function pagesMenu() {
+  const list = PAGES[S.view] || [];
+  return `<div class="costwrap"><button class="btn ghost topbtn" data-go="pages" aria-expanded="${!!S.showPages}">📑 Pages</button>
+    ${S.showPages ? `<div class="costpop pagespop" role="menu"><h4>${S.view === "officer" ? "Training officer" : "Trainee"} pages</h4>${list.map(([h, t]) => `<a role="menuitem" href="#${h}">${t}</a>`).join("")}</div>` : ""}</div>`;
+}
+function ensureFinal() {
+  if (S.final) return;
+  const keep = S.call;
+  S.call = { key: "chest", limit: 900, used: 1500, phase: "hospital", transStart: 400, hospAt: 1300, done: true, log: [], did: {}, at: {}, order: [], chart: [], events: [], vitals: [] };
+  [["routine", 15], ["ask", 60], ["meds", 90], ["monitor", 150], ["bp", 210], ["ecg", 390], ["asa", 400], ["move", 400], ["ntg", 520], ["iv", 640]].forEach(([a, t]) => { S.call.did[a] = true; S.call.at[a] = t; S.call.order.push(a); });
+  S.final = makeDraft(); S.call = keep;
+  Object.assign(chest(), { status: "released", cleared: S.final.cleared, score: S.final.clinicalN + " of " + S.final.clinical.length, scene: chest().scene || 400 });
+}
 function splash() {
   return `<div class="splash"><p class="eyebrow">🚑 Medic Sim · prototype</p><h2>Choose a journey</h2>
     <p class="muted">Two sides of the same training: the medic running calls, and the officer reviewing them.</p>
     <div class="journeys">
-      <a class="journey" href="#trainee"><span class="jemo" aria-hidden="true">🧑‍⚕️</span><b>Trainee</b><span>Run scenario calls by voice: on scene, transport, and the handoff at the hospital.</span><span class="jgo">Start as a trainee →</span></a>
-      <a class="journey" href="#officer"><span class="jemo" aria-hidden="true">📋</span><b>Training officer</b><span>Review a trainee's day: approve follow-up questions, record the Q&amp;A, and rate the AI's feedback.</span><span class="jgo">Start as an officer →</span></a>
+      <div class="jcol"><a class="journey" href="#trainee"><span class="jemo" aria-hidden="true">🧑‍⚕️</span><b>Trainee</b><span>Run scenario calls by voice: on scene, transport, and the handoff at the hospital.</span><span class="jgo">Start as a trainee →</span></a>${pageLinks("trainee")}</div>
+      <div class="jcol"><a class="journey" href="#officer"><span class="jemo" aria-hidden="true">📋</span><b>Training officer</b><span>Review a trainee's day: approve follow-up questions, record the Q&amp;A, and rate the AI's feedback.</span><span class="jgo">Start as an officer →</span></a>${pageLinks("officer")}</div>
     </div></div>`;
 }
-function officerMain() { if (S.o.screen === "list") return oList(); return oStepper() + (S.o.step <= DAY.length ? oRound(DAY[S.o.step - 1]) : oFeedback()); }
+function officerMain() {
+  if (S.o.screen === "list") return oList();
+  if (S.o.step <= DAY.length) return oRound(DAY[S.o.step - 1]);
+  if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading 3 calls and 3 Q&As for Trainee A.</p></div>`;
+  return oFeedback();
+}
+function kickoffFeedback() {
+  if (!allDone()) return; S.o.fb = "generating"; S.o.step = 4; render();
+  setTimeout(() => { S.o.fb = "ready"; if (S.view === "officer") render(); toast("Feedback ready"); }, 1400);
+}
 function toggleRec(id) {
   const r = recOf(id);
   if (r.state === "rec") {
@@ -1100,7 +1147,9 @@ function bindOfficer() {
   document.querySelectorAll("[data-asked]").forEach((c) => (c.onchange = () => { S.o.asked[c.dataset.asked] = c.checked; }));
   const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = () => toggleRec(rb.dataset.rec);
   const qt = document.querySelector("[data-qa]"); if (qt) qt.oninput = () => { const r = recOf(qt.dataset.qa); r.text = qt.value; const fb = document.querySelector("[data-ofinish]"); if (fb) fb.disabled = !qt.value.trim() || r.state === "rec"; };
-  const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; S.o.step += 1; toast("Q&A sent to Medic Sim"); render(); };
+  const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; toast("Q&A sent to Medic Sim"); if (allDone()) return kickoffFeedback(); S.o.step = DAY.findIndex((d) => !S.o.done[d.id]) + 1; render(); };
+  const gk = document.querySelector("[data-ofb]"); if (gk) gk.onclick = kickoffFeedback;
+  const xb = document.querySelector("[data-oxp]"); if (xb) xb.onclick = () => { S.o.showXP = !S.o.showXP; render(); };
   document.querySelectorAll("[data-ev]").forEach((b) => (b.onclick = () => { const [id, v] = b.dataset.ev.split("|"); S.o.ev[id] = v; S.o.sent = false; render(); addXP("f", 10, "ev:" + id); }));
   document.querySelectorAll("[data-er]").forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.er.split("|"); S.o.er[id] = r; const e = $("#evErr"); if (e) e.hidden = true; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); addXP("f", 5, "er:" + id); render(); }));
   document.querySelectorAll("[data-en]").forEach((t) => (t.oninput = () => { S.o.en[t.dataset.en] = t.value; }));
@@ -1195,6 +1244,7 @@ function go(where) {
     case "handover": return finishCall();
     case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
     case "log": S.showLog = !S.showLog; if (S.showLog) S.showCosts = false; return render();
+    case "pages": S.showPages = !S.showPages; return render();
     case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
     case "exitCall": S.example = false; if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
@@ -1224,14 +1274,31 @@ function setTheme(t) {
 $("#themeBtn").onclick = () => { const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); };
 try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog)) { S.showCosts = false; S.showLog = false; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages)) { S.showCosts = false; S.showLog = false; S.showPages = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
-const viewFor = () => (location.hash === "#officer" ? "officer" : location.hash === "#trainee" ? "trainee" : "splash");
-const route = () => { S.view = viewFor(); window.scrollTo && window.scrollTo(0, 0); render(); };
+const T_PAGES = {
+  "t-welcome": () => { S.tScreen = "intro"; }, "t-scenarios": () => { S.tScreen = "home"; },
+  "t-practice": () => startCall("training"), "t-call": () => startCall("chest"),
+  "t-transport": () => { startCall("chest"); ["Scene safe, gloves on", "Tell me about the pain", "monitor and a BP", "Running a 12 lead", "aspirin", "get the stretcher and load him"].forEach(handleSay); },
+  "t-qa": () => { S.tScreen = "qa"; }, "t-example": () => showExample(), "t-feedback": () => { ensureFinal(); S.tScreen = "feedback"; },
+};
+const O_PAGES = {
+  "o-trainees": () => { S.o.screen = "list"; },
+  "o-qa-chest": () => { S.o.screen = "review"; S.o.step = 1; }, "o-qa-sob": () => { S.o.screen = "review"; S.o.step = 2; }, "o-qa-fall": () => { S.o.screen = "review"; S.o.step = 3; },
+  "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; },
+};
+function route() {
+  const h = location.hash.slice(1); S.showPages = false; S.showCosts = false; S.showLog = false;
+  if (S.call && !S.call.done && h !== "trainee") { S.call.done = true; clearInterval(tick); }
+  S.example = false;
+  if (h === "trainee" || T_PAGES[h]) { S.view = "trainee"; if (T_PAGES[h]) T_PAGES[h](); }
+  else if (h === "officer" || O_PAGES[h]) { S.view = "officer"; if (O_PAGES[h]) O_PAGES[h](); }
+  else S.view = "splash";
+  window.scrollTo && window.scrollTo(0, 0); render();
+}
 window.addEventListener("hashchange", route);
-S.view = viewFor();
-render();
+route();
 </script>
 
 </body>
