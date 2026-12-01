@@ -375,6 +375,10 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .clockcard { padding: 16px; gap: 6px; }
 .clockcard .flash { position: static; min-height: 16px; margin-top: 2px; }
 .restartbtn { padding: 7px 14px; font-size: 13px; }
+.clockcard { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 12px; }
+.clockcard .clockbox { position: relative; text-align: left; min-width: 0; }
+.clockcard .clock { font-size: 44px; text-align: left; }
+.clockcard .flash { position: absolute; left: 0; top: 0; right: auto; bottom: auto; min-height: 0; margin: 0; min-width: 100%; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); font-size: 11px; line-height: 15px; }
 </style>
 
 <div class="wrap">
