@@ -519,6 +519,10 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .xpbtn span { font: 700 12px var(--mono); color: var(--accent); }
 .backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .45); z-index: 40; }
 .modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; z-index: 41; box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
+.recsec .reccard { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.recsec .reccard > .row { flex: 1; min-width: 220px; }
+.recsec .reccard > .btn { width: auto; }
+.recsec .reccard > p { flex-basis: 100%; margin: 0; }
 </style>
 
 <div class="wrap">
@@ -1084,18 +1088,19 @@ function oRound(d) {
   return `<div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><p class="eyebrow">Q&A ${n + 1} of ${DAY.length} · Trainee A just finished this call</p><h2>${d.title}</h2>
       <div class="row" style="gap:6px">${timePills(d)}<span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span></div></div>
       ${S.o.done[d.id] ? `<span class="pill p-ok">Q&A done</span>` : ""}</div>
-    <div class="cols">
-      <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about his strategy on this call. Your choices train the Question AI.</p>
-        ${d.qs.map(card).join("")}
-        ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
-        <form class="say addq" data-round="${d.id}" style="padding:0;border:0"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn ghost" type="submit">Add</button></form></section>
-      <section class="stack"><h3>Q&A recording</h3>
+    <div class="stack" style="gap:22px">
+      <section class="stack recsec"><h3>Q&A recording</h3>
         <div class="reccard ${r.state}">
           <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b><span class="rectime" id="recTime">${fmt(r.secs)}</span></div>
           <button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : r.state === "done" ? "● Record again" : "● Start Q&A recording"}</button>
           <p class="small muted">Tell him you're recording. ${DICT ? "Your mic writes the conversation out below." : "In this prototype a sample transcript appears when you stop."}</p></div>
         ${qs.length ? `<div class="stack" style="gap:6px"><span class="small muted">Questions to ask</span>${qs.map((x) => `<label class="asked"><input type="checkbox" data-asked="${x.id}" ${S.o.asked[x.id] ? "checked" : ""}><span>${esc(x.q)}</span></label>`).join("")}</div>` : `<p class="small muted">Approve a question to see it here.</p>`}
         <label class="field"><span class="small muted">Transcript (edit if needed)</span><textarea data-qa="${d.id}" style="min-height:160px">${esc(r.text)}</textarea></label></section>
+      <section class="stack"><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about his strategy on this call. Your choices train the Question AI.</p>
+        ${d.qs.map(card).join("")}
+        ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
+        <form class="say addq" data-round="${d.id}" style="padding:0;border:0"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn ghost" type="submit">Add</button></form></section>
+
     </div>
     <div class="ofoot"><span>${qs.length} question${qs.length === 1 ? "" : "s"} approved</span>
       <button class="btn" data-ofinish="${d.id}" ${r.text && r.state !== "rec" ? "" : "disabled"}>${next ? `Send Q&A · trainee goes to ${next.title} →` : "Send Q&A · ✨ generate feedback"}</button></div>`;
