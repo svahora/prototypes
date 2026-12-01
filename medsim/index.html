@@ -885,7 +885,7 @@ function callView() {
       <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
       <div class="cb-r">
         <div class="costwrap"><button class="barbtn" data-go="log" aria-expanded="${!!S.showLog}" aria-controls="logPop">📝 Call log · ${k.events.length}</button>
-        ${S.showLog ? `<div class="costpop logpop" id="logPop" role="dialog" aria-label="Call log"><div class="row"><h4 class="grow">📝 Call log</h4><button class="linkish" data-go="log" aria-label="Close">✕</button></div>${logCard(k)}</div>` : ""}</div></div>
+        ${S.showLog || tourOn(LOG_SEL) ? `<div class="costpop logpop" id="logPop" role="dialog" aria-label="Call log"><div class="row"><h4 class="grow">📝 Call log${tourOn(LOG_SEL) ? " · example" : ""}</h4><button class="linkish" data-go="log" aria-label="Close">✕</button></div>${logCard(tourOn(LOG_SEL) ? EXAMPLE_LOG : k)}</div>` : ""}</div></div>
     </div>
     <div class="playgrid">
       <section class="convo" aria-label="Conversation">
@@ -1188,9 +1188,17 @@ function xpModal() {
   </div>`;
 }
 /* Practice-run tour: spotlights each part of the call screen in turn. */
+const LOG_SEL = '#logPop, [data-go="log"]';
+const EXAMPLE_LOG = { used: 400, transStart: 340, hospAt: null, events: [
+  { at: 0, kind: "dispatch", text: "Dispatched" }, { at: 15, kind: "say", text: "Scene safe, gloves on." },
+  { at: 40, kind: "say", text: "What happened?" }, { at: 70, kind: "say", text: "Checking pulse and feeling in the foot." },
+  { at: 70, kind: "act", text: "Check pulse and feeling in the foot", cost: 60 }, { at: 150, kind: "say", text: "Let's splint that ankle." },
+  { at: 150, kind: "act", text: "Splint", cost: 180 }, { at: 340, kind: "act", text: "Stretcher to the truck", cost: 120 },
+  { at: 340, kind: "phase", text: "Left scene, transport started" },
+] };
 const TOUR = [
   ['[data-go="exitCall"]', "← Scenarios", "Leave the call and go back to your list. Leaving doesn't count the call."],
-  ['[data-go="log"]', "📝 Call log", "Everything you've said and done, with the time it happened and what it cost."],
+  [LOG_SEL, "📝 Call log", "Everything you've said and done, with the time it happened and what it cost. Here's an example from a practice run."],
   [".log .msg.radio", "📻 Dispatch", "Every call starts with dispatch from the station. Everything that happens on the call shows up here in the conversation."],
   [".clockcard .clockbox", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
   ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
