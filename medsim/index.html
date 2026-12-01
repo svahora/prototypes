@@ -416,6 +416,9 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .mp small { font-size: 9px; color: #7f918c; }
 .mp.hr b { color: #4ade80; } .mp.spo2 b { color: #38c6f4; } .mp.bp b { color: #ff8f8f; font-size: 17px; } .mp.co2 b { color: #f5d547; }
 .mp.off b { color: #2b3a37; }
+.logpop { width: 380px; max-height: min(70vh, 560px); }
+.logpop .logcard { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.logpop .evs { max-height: 380px; }
 </style>
 
 <div class="wrap">
@@ -698,7 +701,7 @@ function logCard(k) {
   const acts = k.events.filter((e) => e.kind === "act"), spent = acts.reduce((n, e) => n + e.cost, 0);
   const icon = { dispatch: "📻", say: "🗣️", act: "⏱️", handover: "🏥" };
   const rows = k.events.slice().reverse().map((e) => `<li class="ev ev-${e.kind}"><span class="t">${fmt(e.at)}</span><span class="i" aria-hidden="true">${icon[e.kind]}</span><span class="x">${esc(e.text)}</span>${e.kind === "act" ? `<b class="c">${costTxt(e.cost)}</b>` : ""}</li>`).join("");
-  return `<section class="sidecard logcard"><h4>📝 Call log</h4>
+  return `<section class="logcard">
     <div class="logsum"><div><b>${fmt(k.used)}</b><span>on the clock</span></div><div><b>${fmt(spent)}</b><span>spent on ${acts.filter((e) => e.cost).length} actions</span></div></div>
     <ol class="evs">${rows}</ol></section>`;
 }
@@ -711,7 +714,9 @@ function callView() {
     <div class="callbar">
       <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
       <div class="cb-r">${TTS ? `<button class="barbtn" data-go="voice" aria-pressed="${S.voice}">${S.voice ? "🔊 Voice on" : "🔇 Voice off"}</button>` : ""}<div class="costwrap"><button class="barbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
-        ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div></div>
+        ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div>
+        <div class="costwrap"><button class="barbtn" data-go="log" aria-expanded="${!!S.showLog}" aria-controls="logPop">📝 Call log · ${k.events.length}</button>
+        ${S.showLog ? `<div class="costpop logpop" id="logPop" role="dialog" aria-label="Call log"><div class="row"><h4 class="grow">📝 Call log</h4><button class="linkish" data-go="log" aria-label="Close">✕</button></div>${logCard(k)}</div>` : ""}</div></div>
     </div>
     <div class="playgrid">
       <section class="convo" aria-label="Conversation">
@@ -722,8 +727,7 @@ function callView() {
       </section>
       <aside class="side">
         <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock">${S.example ? `<small>Call complete · time used</small>${fmt(k.used)}<span class="of"> / ${fmt(k.limit)}</span>` : `<small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}`}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach || S.example ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</section>
-        ${S.showLog ? logCard(k) : vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
-        <button class="btn ${S.showLog ? "" : "ghost"} wide logbtn" data-go="log" aria-expanded="${!!S.showLog}">${S.showLog ? "📋 Back to chart" : `📝 Call log · ${k.events.length}`}</button>
+        ${vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
     </div></div>`;
 }
@@ -960,8 +964,8 @@ function go(where) {
     case "startTraining": return startCall("training");
     case "startChest": return startCall("chest");
     case "handover": return finishCall();
-    case "costs": S.showCosts = !S.showCosts; return render();
-    case "log": S.showLog = !S.showLog; return render();
+    case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
+    case "log": S.showLog = !S.showLog; if (S.showLog) S.showCosts = false; return render();
     case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
     case "exitCall": S.example = false; if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
@@ -991,7 +995,7 @@ function setTheme(t) {
 $("#themeBtn").onclick = () => { const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); };
 try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.showCosts) { S.showCosts = false; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog)) { S.showCosts = false; S.showLog = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
 render();
