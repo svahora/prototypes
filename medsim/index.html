@@ -401,6 +401,21 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .clockcard .clock .of { font-size: 16px; color: var(--muted); }
 .exfoot { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 0 18px 14px; padding: 12px 14px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); font-size: 14px; flex-wrap: wrap; }
 .log > * { flex-shrink: 0; }
+.mon { background: #070c0b; border: 1px solid #1e2b28; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; color: #e8f0ed; }
+.mon-top { display: flex; justify-content: space-between; gap: 8px; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #7f918c; }
+.mon-wave { height: 40px; position: relative; overflow: hidden; border-bottom: 1px solid #1e2b28; }
+.mon-wave svg { position: absolute; left: 0; top: 0; width: 200%; height: 40px; }
+.mon-wave.on svg { animation: sweep 3s linear infinite; }
+.mon-wave.pleth.on svg { animation-duration: 3.4s; }
+@media (prefers-reduced-motion: reduce) { .mon-wave.on svg { animation: none; } }
+.mon-wave .flat { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #1e2b28; }
+.mon-params { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); gap: 4px; }
+.mp { background: #0d1513; border-radius: 8px; padding: 5px 7px; font-family: var(--mono); min-width: 0; }
+.mp span { display: block; font-size: 10px; letter-spacing: .06em; color: #7f918c; }
+.mp b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp small { font-size: 9px; color: #7f918c; }
+.mp.hr b { color: #4ade80; } .mp.spo2 b { color: #38c6f4; } .mp.bp b { color: #ff8f8f; font-size: 17px; } .mp.co2 b { color: #f5d547; }
+.mp.off b { color: #2b3a37; }
 </style>
 
 <div class="wrap">
@@ -665,11 +680,19 @@ function homeView() {
     ${cur ? "" : `<div class="card"><b>🎉 All scenarios done.</b><p class="small">Your training officer will send feedback on each one.</p></div>`}
     <div class="row small"><button class="linkish" data-go="example">👀 See a completed example call</button><button class="linkish" data-go="intro">❔ How it works</button></div>`;
 }
+function plethSvg() {
+  let d = "M0 30"; for (let i = 0; i < 8; i++) { const x = i * 50; d += ` C${x + 8} 30 ${x + 12} 6 ${x + 20} 8 S${x + 30} 26 ${x + 34} 22 S${x + 44} 30 ${x + 50} 30`; }
+  return `<svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#38c6f4" stroke-width="1.6"/></svg>`;
+}
 function vitalsCard(k) {
-  const now = Object.assign({}, ...k.vitals.map((x) => x.v)), keys = ["HR", "SpO2", "BP", "Pain"];
-  return `<section class="sidecard"><h4>📈 Vitals</h4>
-    <div class="vgrid">${keys.map((x) => `<div class="${now[x] ? "" : "off"}"><span>${x}</span><b>${now[x] || "--"}</b></div>`).join("")}</div>
-    ${k.vitals.length ? `<ol class="vhist">${k.vitals.slice().reverse().map((x) => `<li><span class="t">${fmt(x.at)}</span>${Object.entries(x.v).map(([a, b]) => `${a} ${esc(b)}`).join(" · ")}</li>`).join("")}</ol>` : `<p class="small muted">Nothing measured yet.</p>`}</section>`;
+  const now = Object.assign({}, ...k.vitals.map((x) => x.v)), leads = !!now.HR, sat = !!now.SpO2;
+  const p = (cls, lab, val, unit) => `<div class="mp ${cls}${val ? "" : " off"}"><span>${lab}</span><b>${val || "--"}</b><small>${unit}</small></div>`;
+  return `<section class="mon" aria-label="Monitor">
+    <div class="mon-top"><span>${leads ? "● Monitor" : "○ Monitor not attached"}</span><span>${leads ? esc(now.Rhythm || "") : ""}</span></div>
+    <div class="mon-wave ${leads ? "on" : ""}">${leads ? ecg() : `<span class="flat"></span>`}</div>
+    <div class="mon-wave pleth ${sat ? "on" : ""}">${sat ? plethSvg() : `<span class="flat"></span>`}</div>
+    <div class="mon-params">${p("hr", "HR", now.HR, "bpm")}${p("spo2", "SpO2", sat ? now.SpO2.replace("%", "") : "", "%")}${p("bp", "NIBP", now.BP, "mmHg")}${p("co2", "EtCO2", "", "mmHg")}</div>
+  </section>`;
 }
 function logCard(k) {
   const acts = k.events.filter((e) => e.kind === "act"), spent = acts.reduce((n, e) => n + e.cost, 0);
