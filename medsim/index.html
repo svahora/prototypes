@@ -515,6 +515,10 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .pill .sug { opacity: .7; font-weight: 500; }
 .tflag { margin: 0; font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
 .tflags { border-top: 1px dashed var(--line); padding-top: 10px; }
+.xpbtn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: var(--sunk); border-radius: 10px; padding: 9px 10px; font-weight: 600; font-size: 14px; margin-top: 4px; }
+.xpbtn span { font: 700 12px var(--mono); color: var(--accent); }
+.backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .45); z-index: 40; }
+.modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; z-index: 41; box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
 </style>
 
 <div class="wrap">
@@ -524,6 +528,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
     <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span></div>
   </div>
   <div class="app" id="app"></div>
+  <div id="modal"></div>
   <section class="proto" aria-label="Prototype controls" hidden>
     <div class="proto-h"><span class="proto-tag">🛠️ Prototype controls</span><span class="small muted">Not part of the app. Sample data, scripted replies, stylized map. Nothing is saved.</span></div>
     <div class="row"><span class="small muted">View as</span>
@@ -691,6 +696,7 @@ function topbarCall() {
 }
 function render() {
   const tb = { back: "", center: "", tools: settingsMenu() };
+  $("#modal").innerHTML = S.showXP && S.view === "officer" ? xpModal() : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
@@ -1121,6 +1127,15 @@ const PAGES = {
   officer: [["o-trainees", "Trainee list"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
+function xpModal() {
+  const earn = [["Approve or reject a suggested question", "+10"], ["Give a reason for a rejection", "+5"], ["Add your own question", "+15"], ["Rate a piece of feedback", "+10"], ["Give a reason it needs work", "+5"], ["Send your evaluation", "+20"], ["Write what it should have said", "+15 each"]];
+  return `<div class="backdrop" data-go="xpmodal"></div><div class="modal" role="dialog" aria-modal="true" aria-label="AI learning">
+    <div class="row"><h3 class="grow">🧠 AI learning</h3><button class="linkish" data-go="xpmodal" aria-label="Close">✕</button></div>
+    <p class="small muted">Medic Sim has two AIs that learn from you. Every choice you make earns them XP; each level means better suggestions next time.</p>
+    <div class="cols tight">${xpCard("q")}${xpCard("f")}</div>
+    <div class="stack" style="gap:4px"><b class="small">How they earn XP</b><ul class="costs">${earn.map(([t, x]) => `<li><span>${t}</span><b>${x}</b></li>`).join("")}</ul></div>
+  </div>`;
+}
 function settingsMenu() {
   const dark = isDark(), list = PAGES[S.view] || [];
   return `<div class="costwrap"><button class="themebtn" data-go="settings" aria-label="Settings" aria-expanded="${!!S.showSettings}" title="Settings">⚙️</button>
@@ -1128,8 +1143,8 @@ function settingsMenu() {
       <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
       <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
       <a class="setlink" href="#">⇄ Back to choose a journey</a>
-      ${S.view === "officer" ? `<h4>🧠 AI learning</h4>${xpCard("q")}${xpCard("f")}<p class="small muted">Your approvals, rejections and ratings earn XP and improve the next suggestions.</p>` : ""}
       ${list.length ? `<h4>Pages</h4><div class="setpages">${list.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div>` : ""}
+      ${S.view === "officer" ? `<button class="xpbtn" data-go="xpmodal">🧠 AI learning <span>Lv ${Math.floor(S.o.xp.q / XP_LEVEL) + 1} · Lv ${Math.floor(S.o.xp.f / XP_LEVEL) + 1}</span></button>` : ""}
     </div>` : ""}</div>`;
 }
 function pagesMenu() {
@@ -1287,6 +1302,7 @@ function go(where) {
     case "log": S.showLog = !S.showLog; if (S.showLog) S.showCosts = false; return render();
     case "pages": S.showPages = !S.showPages; return render();
     case "settings": S.showSettings = !S.showSettings; return render();
+    case "xpmodal": S.showXP = !S.showXP; if (S.showXP) S.showSettings = false; return render();
     case "arrive": if (S.call && S.call.phase === "transport") { arrive(S.call, true); render(); } return;
     case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
@@ -1314,7 +1330,7 @@ function setTheme(t) {
 }
 try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings || S.showXP)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; S.showXP = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
 const T_PAGES = {
