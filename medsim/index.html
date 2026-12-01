@@ -1327,10 +1327,10 @@ function oRound(d) {
         <section class="sidecard reccard ${r.state}">
           <div class="row"><span class="recdot" aria-hidden="true"></span><b class="grow">${r.state === "rec" ? "Recording" : r.state === "done" ? "Recording saved" : "Ready to record"}</b></div>
           <div class="rectime big" id="recTime">${fmt(r.secs)}</div>
-          ${r.state === "done" ? `<button class="btn wide" data-ofinish="${d.id}" ${canSend ? "" : "disabled"}>${S.o.done[d.id] ? "Send again" : "Send Q&A"} · ${next ? "next: " + next.title : "then feedback"} →</button>
+          ${r.state === "done" ? `<button class="btn wide" data-ofinish="${d.id}" ${canSend ? "" : "disabled"}>Submit</button>
             <button class="btn ghost wide" data-rec="${d.id}">● Record again</button>`
           : `<button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : "● Start Q&A recording"}</button>`}
-          <p class="small muted">${r.state === "done" ? "Check the transcript, then send." : `Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out." : "In this prototype a sample transcript appears when you stop."}`}</p>
+          <p class="small muted">${r.state === "done" ? "Check the transcript, then submit." : `Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out." : "In this prototype a sample transcript appears when you stop."}`}</p>
         </section>
         ${`<section class="sidecard txcard"><h4>📝 Transcript</h4><textarea data-qa="${d.id}" aria-label="Transcript" placeholder="The conversation shows up here while you record. Edit it if needed.">${esc(r.text)}</textarea></section>`}
       </aside>
@@ -1420,7 +1420,7 @@ const OTOUR = [
   [".oqa .lefttabs", "📞 The call and call log", "Switch from your questions to the whole call the trainee ran (chart, dispatch, everything they said and did) or to the call log: each step, when it happened and what it cost."],
   ["#qlog .qcard", "💬 Suggested questions", "Questions about their strategy on this call. Approve the ones you'll ask, reject the rest with a reason. Your choices train the Question AI."],
   [".oqa form.addq", "➕ Your own question", "Add anything else you want to ask. It joins your approved list."],
-  [".oqa .reccard", "⏺️ Record the Q&A", "Tell the trainee you're recording, then talk it through. When you stop, check the transcript and send the Q&A from here."],
+  [".oqa .reccard", "⏺️ Record the Q&A", "Tell the trainee you're recording, then talk it through. When you stop, check the transcript and submit the Q&A from here."],
   [".oqa .txcard", "✏️ Transcript", "Fills in while you record. Fix anything it got wrong before you send."],
 ];
 function tourHTML() {
