@@ -721,6 +721,7 @@ function plethSvg() {
 }
 function vitalsCard(k) {
   const now = Object.assign({}, ...k.vitals.map((x) => x.v)), leads = !!now.HR, sat = !!now.SpO2;
+  if (!leads) return "";
   const p = (cls, lab, val, unit) => `<div class="mp ${cls}${val ? "" : " off"}"><span>${lab}</span><b>${val || "--"}</b><small>${unit}</small></div>`;
   return `<section class="mon" aria-label="Monitor">
     <div class="mon-top"><span>${leads ? "● Monitor" : "○ Monitor not attached"}</span><span>${leads ? esc(now.Rhythm || "") : ""}</span></div>
