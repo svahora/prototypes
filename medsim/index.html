@@ -503,13 +503,22 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) { .spinner { animation: spin .9s linear infinite; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+.topbar .setpop, .setpop { right: 0; left: auto; width: 280px; gap: 8px; }
+.setpop h4 { margin: 4px 0 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button, .seg a { border: 0; background: none; border-radius: 8px; padding: 7px 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; text-decoration: none; }
+.seg [aria-pressed="true"], .seg [aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.setlink { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.setpages { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.setpages a { padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.setpages a:hover, .setpages a:focus-visible { background: var(--sunk); }
 </style>
 
 <div class="wrap">
   <div class="bar topbar">
     <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div></div>
     <div class="bar-c" id="barCenter"></div>
-    <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span><button id="themeBtn" class="themebtn" aria-label="Switch theme"></button></div>
+    <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span></div>
   </div>
   <div class="app" id="app"></div>
   <section class="proto" aria-label="Prototype controls" hidden>
@@ -561,7 +570,7 @@ const CALLS = {
       { need: "cms", text: "Check the pulse and feeling in his foot. Actions cost time; the list on the right shows how much." },
       { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
       { need: "move", text: "Get him on the stretcher and into the truck. On scene time stops there; transport starts and its clock counts down." },
-      { need: "arrive", text: "Keep caring for him on the way. When the transport clock reaches zero, you arrive at the hospital." },
+      { need: "arrive", text: "Keep caring for him on the way. You arrive when the clock reaches zero, or say \"we've arrived\" (or tap Skip to arrival) to get there sooner." },
       { need: "end", text: "Give your handoff report to the nurse, for example \"Handing over: 15-year-old with a right ankle injury...\". That ends the call." },
     ],
   },
@@ -678,7 +687,7 @@ function topbarCall() {
   };
 }
 function render() {
-  const tb = { back: "", center: "", tools: S.view === "splash" ? "" : pagesMenu() + `<a class="btn ghost topbtn" href="#">⇄ Journeys</a>` };
+  const tb = { back: "", center: "", tools: settingsMenu() };
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
@@ -816,8 +825,9 @@ function startTransport(k) {
   k.events.push({ at: k.used, kind: "phase", text: "Left scene, transport started" });
   k.log.push({ who: "scene", text: `You pull away from the scene. The hospital is ${fmt(k.limit)} out.` });
 }
-function arrive(k) {
-  if (k.phase !== "transport") return; k.phase = "hospital"; k.hospAt = k.transStart + k.limit; k.used = Math.max(k.used, k.hospAt);
+const ARRIVED = /\b(arriv(ed|ing)|we'?re (at the hospital|here)|at the (hospital|er|ed)\b|pulling in)/i;
+function arrive(k, early) {
+  if (k.phase !== "transport") return; k.phase = "hospital"; k.hospAt = early ? k.used : k.transStart + k.limit; k.used = Math.max(k.used, k.hospAt);
   k.events.push({ at: k.hospAt, kind: "phase", text: "Arrived at the hospital" });
   k.log.push({ who: "scene", text: CALLS[k.key].hospital });
 }
@@ -849,7 +859,7 @@ function callView() {
       </section>
       <aside class="side">
         <section class="sidecard clockcard"><ol class="phases">${PHASES.map(([id, name], i) => { const idx = PHASES.findIndex((x) => x[0] === k.phase); return `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"><span>${i < idx ? "✓" : i + 1}</span>${name}</li>`; }).join("")}</ol>
-          <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach || S.example || k.phase === "hospital" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</div></section>
+          <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</div></section>
         ${vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
     </div></div>`;
@@ -859,6 +869,7 @@ const CHATTER = { training: ["The coach: \"He's tough, he'll be fine. Right?\"",
 function handleSay(text) {
   const k = S.call, c = CALLS[k.key], low = text.toLowerCase();
   k.log.push({ who: "me", text }); const from = k.log.length;
+  if (k.phase === "transport" && ARRIVED.test(text)) { k.events.push({ at: k.used, kind: "say", text }); arrive(k, true); if (!HANDOVER.test(text)) { render(); queueMicrotask(() => speakLines(k.log.slice(from))); return; } k.events.pop(); }
   k.events.push({ at: k.used, kind: "say", text });
   queueMicrotask(() => speakLines(k.log.slice(from).filter((m) => m.who !== "me")));
   if (HANDOVER.test(text) && k.phase !== "hospital") { k.log.push({ who: "scene", text: k.phase === "scene" ? "You're still on scene. Give your handoff report when you reach the hospital." : "You're still on the way. Give your handoff report when you arrive." }); return render(); }
@@ -1092,6 +1103,16 @@ const PAGES = {
   officer: [["o-trainees", "Trainee list"], ["o-qa-chest", "Chest pain Q&A"], ["o-qa-sob", "Short of breath Q&A"], ["o-qa-fall", "Lift assist Q&A"], ["o-feedback", "Feedback and evaluation"]],
 };
 const pageLinks = (v) => `<details class="jpages"><summary>Jump to a page</summary>${PAGES[v].map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</details>`;
+function settingsMenu() {
+  const dark = isDark(), list = PAGES[S.view] || [];
+  return `<div class="costwrap"><button class="themebtn" data-go="settings" aria-label="Settings" aria-expanded="${!!S.showSettings}" title="Settings">⚙️</button>
+    ${S.showSettings ? `<div class="costpop setpop" role="dialog" aria-label="Settings">
+      <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
+      <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
+      <a class="setlink" href="#">⇄ Back to choose a journey</a>
+      ${list.length ? `<h4>Pages</h4><div class="setpages">${list.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div>` : ""}
+    </div>` : ""}</div>`;
+}
 function pagesMenu() {
   const list = PAGES[S.view] || [];
   return `<div class="costwrap"><button class="btn ghost topbtn" data-go="pages" aria-expanded="${!!S.showPages}">📑 Pages</button>
@@ -1109,8 +1130,8 @@ function splash() {
   return `<div class="splash"><p class="eyebrow">🚑 Medic Sim · prototype</p><h2>Choose a journey</h2>
     <p class="muted">Two sides of the same training: the medic running calls, and the officer reviewing them.</p>
     <div class="journeys">
-      <div class="jcol"><a class="journey" href="#trainee"><span class="jemo" aria-hidden="true">🧑‍⚕️</span><b>Trainee</b><span>Run scenario calls by voice: on scene, transport, and the handoff at the hospital.</span><span class="jgo">Start as a trainee →</span></a>${pageLinks("trainee")}</div>
-      <div class="jcol"><a class="journey" href="#officer"><span class="jemo" aria-hidden="true">📋</span><b>Training officer</b><span>Review a trainee's day: approve follow-up questions, record the Q&amp;A, and rate the AI's feedback.</span><span class="jgo">Start as an officer →</span></a>${pageLinks("officer")}</div>
+      <div class="jcol"><a class="journey" href="#trainee"><span class="jemo" aria-hidden="true">🧑‍⚕️</span><b>Trainee</b><span>Run scenario calls by voice: on scene, transport, and the handoff at the hospital.</span><span class="jgo">Start as a trainee →</span></a></div>
+      <div class="jcol"><a class="journey" href="#officer"><span class="jemo" aria-hidden="true">📋</span><b>Training officer</b><span>Review a trainee's day: approve follow-up questions, record the Q&amp;A, and rate the AI's feedback.</span><span class="jgo">Start as an officer →</span></a></div>
     </div></div>`;
 }
 function officerMain() {
@@ -1218,6 +1239,7 @@ function release() {
 
 function bind() {
   document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => act(b.dataset.act)));
+  document.querySelectorAll("[data-theme]").forEach((b) => { if (b.tagName === "BUTTON") b.onclick = () => { setTheme(b.dataset.theme); render(); }; });
   document.querySelectorAll("[data-pin]").forEach((b) => { const pick = () => { S.sel = b.dataset.pin; render(); }; b.onclick = pick; b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
   document.querySelectorAll("[data-go]").forEach((b) => { b.onclick = () => go(b.dataset.go); if (b.tagName === "TR") b.onkeydown = (e) => { if (e.key === "Enter") go(b.dataset.go); }; });
   document.querySelectorAll("[data-edit]").forEach((t) => (t.oninput = () => {
@@ -1245,6 +1267,8 @@ function go(where) {
     case "costs": S.showCosts = !S.showCosts; if (S.showCosts) S.showLog = false; return render();
     case "log": S.showLog = !S.showLog; if (S.showLog) S.showCosts = false; return render();
     case "pages": S.showPages = !S.showPages; return render();
+    case "settings": S.showSettings = !S.showSettings; return render();
+    case "arrive": if (S.call && S.call.phase === "transport") { arrive(S.call, true); render(); } return;
     case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
     case "exitCall": S.example = false; if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
@@ -1264,17 +1288,14 @@ function go(where) {
     default: if (S.call && !S.call.done) { S.call.done = true; clearInterval(tick); } S.tScreen = where; return render();
   }
 }
+function isDark() { const a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
 function setTheme(t) {
-  if (t) document.documentElement.setAttribute("data-theme", t);
-  const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const b = $("#themeBtn"); b.textContent = dark ? "☀️" : "🌙"; b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode"); b.title = b.getAttribute("aria-label");
-  if (t) try { localStorage.setItem("medicsim.theme", t); } catch (_) {}
-  return dark;
+  if (t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("medicsim.theme", t); } catch (_) {} }
+  return isDark();
 }
-$("#themeBtn").onclick = () => { const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); };
 try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages)) { S.showCosts = false; S.showLog = false; S.showPages = false; render(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.showCosts || S.showLog || S.showPages || S.showSettings)) { S.showCosts = false; S.showLog = false; S.showPages = false; S.showSettings = false; render(); } });
 $("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
 $("#vOfficer").onclick = () => { S.view = "officer"; render(); };
 const T_PAGES = {
@@ -1289,7 +1310,7 @@ const O_PAGES = {
   "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; },
 };
 function route() {
-  const h = location.hash.slice(1); S.showPages = false; S.showCosts = false; S.showLog = false;
+  const h = location.hash.slice(1); S.showPages = false; S.showSettings = false; S.showCosts = false; S.showLog = false;
   if (S.call && !S.call.done && h !== "trainee") { S.call.done = true; clearInterval(tick); }
   S.example = false;
   if (h === "trainee" || T_PAGES[h]) { S.view = "trainee"; if (T_PAGES[h]) T_PAGES[h](); }
