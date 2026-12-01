@@ -523,6 +523,8 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .recsec .reccard > .row { flex: 1; min-width: 220px; }
 .recsec .reccard > .btn { width: auto; }
 .recsec .reccard > p { flex-basis: 100%; margin: 0; }
+.revised { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+.newqa { border-color: var(--accent); background: var(--accent-soft); }
 </style>
 
 <div class="wrap">
@@ -1030,7 +1032,7 @@ const SAMPLE_QA = {
 };
 const QREASONS = ["Not relevant", "Already clear from the call", "Leading", "Clinically off", "Too long", "Other"];
 const FREASONS = ["Inaccurate", "Missed something", "Too harsh", "Too soft", "Not actionable", "Other"];
-S.o = { screen: "list", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
+S.o = { ver: {}, rev: {}, basis: null, qaAdded: [], screen: "list", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
 let recTick = null;
 const qid = (d, i) => d.id + ":" + i;
 const recOf = (id) => S.o.rec[id] || (S.o.rec[id] = { state: "idle", secs: 0, text: "" });
@@ -1105,22 +1107,38 @@ function oRound(d) {
     <div class="ofoot"><span>${qs.length} question${qs.length === 1 ? "" : "s"} approved</span>
       <button class="btn" data-ofinish="${d.id}" ${r.text && r.state !== "rec" ? "" : "disabled"}>${next ? `Send Q&A · trainee goes to ${next.title} →` : "Send Q&A · ✨ generate feedback"}</button></div>`;
 }
+const REVISE = {
+  "Inaccurate": "Corrected to match what happened on the call.", "Missed something": "Added what was missed.",
+  "Too harsh": "Softened the wording; the point stays.", "Too soft": "Made the gap clearer and more direct.",
+  "Not actionable": "Turned it into one concrete thing to practice next.", "Other": "Rewritten from your note.",
+};
+function updateCard(id) {
+  const v = (S.o.ver[id] || 1) + 1, note = (S.o.en[id] || "").trim(), why = S.o.er[id];
+  S.o.ver[id] = v; S.o.rev[id] = { v, why, note, text: note || REVISE[why] };
+  S.o.ev[id] = undefined; S.o.sent = false; render(); addXP("f", 15); toast("Feedback updated from your input");
+}
+const inBasis = (id) => !S.o.basis || S.o.basis.includes(id);
 function oFeedback() {
   const evRow = (id) => { const v = S.o.ev[id];
     return `<div class="evrow"><span class="small muted">Is this feedback right?</span><button class="btn slimq ${v === "up" ? "" : "ghost"}" data-ev="${id}|up" aria-pressed="${v === "up"}">👍 Accurate</button><button class="btn ghost slimq ${v === "down" ? "rej" : ""}" data-ev="${id}|down" aria-pressed="${v === "down"}">👎 Needs work</button></div>
-      ${v === "down" ? `<div class="reasons" role="group" aria-label="What's wrong">${FREASONS.map((r) => `<button data-er="${id}|${r}" aria-pressed="${S.o.er[id] === r}">${r}</button>`).join("")}</div><textarea class="evnote" data-en="${id}" placeholder="What should it have said?">${esc(S.o.en[id] || "")}</textarea>` : ""}`; };
+      ${v === "down" ? `<div class="reasons" role="group" aria-label="What's wrong">${FREASONS.map((r) => `<button data-er="${id}|${r}" aria-pressed="${S.o.er[id] === r}">${r}</button>`).join("")}</div><textarea class="evnote" data-en="${id}" placeholder="What should it have said?">${esc(S.o.en[id] || "")}</textarea>
+        <div><button class="btn slimq" data-upd="${id}" ${S.o.er[id] ? "" : "disabled"}>↻ Update this feedback</button> <span class="small muted">${S.o.er[id] ? "Rewrites it using your input." : "Pick what's wrong first."}</span></div>` : ""}`; };
+  const revBlock = (id) => { const r = S.o.rev[id]; return r ? `<div class="revised"><span class="pill p-info">Updated · v${r.v}</span> <span class="small"><b>${esc(r.why)}:</b> ${esc(r.text)}</span></div>` : ""; };
+  const fresh = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)), missing = DAY.filter((d) => !S.o.done[d.id]);
   const rated = Object.keys(S.o.ev).length;
   return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
-    ${allDone() ? "" : `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${DAY.filter((d) => !S.o.done[d.id]).map((d) => d.title).join(", ")}. Send those Q&As and generate again for fuller feedback.</p></div>`}
+    ${fresh.length ? `<div class="card newqa"><div class="row"><div class="grow"><b>🎙️ New Q&A available</b><p class="small">${fresh.map((d) => d.title).join(", ")} ${fresh.length === 1 ? "has a Q&A" : "have Q&As"} recorded after this feedback was made.</p></div><button class="btn" data-newqa="1">↻ Update with new Q&A</button></div></div>` : ""}
+    ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
     ${S.o.released ? `<div class="card" style="border-color:var(--ok)"><b>✅ Released to Trainee A.</b><p class="small">He sees the feedback for each call. Your evaluation was sent to improve future feedback.</p></div>` : ""}
     ${DAY.map((d) => `<section class="fcard"><div class="row"><img class="thumb" src="${d.img}" alt=""><div class="grow"><h3>${d.title}</h3>
         <div class="row" style="gap:6px">${timePills(d)}<span class="pill p-dim">Routine ${d.routine}</span><span class="pill p-dim">Clinical ${d.clinical}</span>${d.critical ? `<span class="pill p-crit">Critical error</span>` : ""}</div></div></div>
       ${[["Scene", d.scene, d.sceneTarget], ["Transport", d.transport, d.transTarget]].map(([lab, a, t]) => { const f = timeFlag(a, t); return f ? `<p class="tflag">⚠ ${lab} time ${a} is ${f.diff} ${f.over ? "over" : "under"} your suggested ${t}.</p>` : ""; }).join("")}
       <div class="cols tight"><div><b class="small">How he worked through it</b><ul class="list small">${d.worked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-        <div><b class="small">What the Q&A showed</b><ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+        <div><b class="small">What the Q&A showed</b>${inBasis(d.id) && S.o.done[d.id] ? `<ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small muted">No Q&A in this version yet.</p>`}</div></div>
+      ${S.o.qaAdded && S.o.qaAdded.includes(d.id) ? `<div class="revised"><span class="pill p-ok">Updated with new Q&A</span></div>` : ""}${revBlock(d.id)}
       ${evRow(d.id)}</section>`).join("")}
-    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${revBlock("day")}
       ${timeFlags().length ? `<div class="tflags"><b class="small">⏱️ Time flags · more than 25% off your suggested times</b><ul class="list small">${timeFlags().map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}${evRow("day")}</section>
     <p class="err" id="evErr" hidden>Pick what's wrong for each piece marked "Needs work".</p>
     <div class="ofoot"><span>${rated} of ${DAY.length + 1} rated</span>
@@ -1180,7 +1198,7 @@ function officerMain() {
   return oFeedback();
 }
 function kickoffFeedback() {
-  S.o.fb = "generating"; S.o.step = 4; render();
+  S.o.fb = "generating"; S.o.step = 4; S.o.basis = DAY.filter((d) => S.o.done[d.id]).map((d) => d.id); render();
   setTimeout(() => { S.o.fb = "ready"; if (S.view === "officer") render(); toast("Feedback ready"); }, 1400);
 }
 function toggleRec(id) {
@@ -1218,6 +1236,12 @@ function bindOfficer() {
     if (downs.some((k) => !S.o.er[k])) { $("#evErr").hidden = false; return; }
     const notes = downs.filter((k) => (S.o.en[k] || "").trim()).length; S.o.sent = true; render();
     addXP("f", 20 + notes * 15, "sent");
+  };
+  document.querySelectorAll("[data-upd]").forEach((b) => (b.onclick = () => updateCard(b.dataset.upd)));
+  const nq = document.querySelector("[data-newqa]"); if (nq) nq.onclick = () => {
+    const add = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)).map((d) => d.id);
+    S.o.fb = "generating"; render();
+    setTimeout(() => { S.o.basis = [...(S.o.basis || []), ...add]; S.o.qaAdded = [...S.o.qaAdded, ...add]; add.forEach((id) => { S.o.ev[id] = undefined; }); S.o.fb = "ready"; S.o.sent = false; render(); toast("Feedback updated with new Q&A"); }, 1200);
   };
   const rl = document.querySelector("[data-orel]"); if (rl) rl.onclick = () => { S.o.released = true; toast("Released to Trainee A"); render(); };
 }
@@ -1347,7 +1371,7 @@ const T_PAGES = {
 const O_PAGES = {
   "o-trainees": () => { S.o.screen = "list"; },
   "o-qa-chest": () => { S.o.screen = "review"; S.o.step = 1; }, "o-qa-sob": () => { S.o.screen = "review"; S.o.step = 2; }, "o-qa-fall": () => { S.o.screen = "review"; S.o.step = 3; },
-  "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; },
+  "o-feedback": () => { S.o.screen = "review"; DAY.forEach((d) => { S.o.done[d.id] = true; const r = recOf(d.id); r.state = "done"; r.text = r.text || SAMPLE_QA[d.id]; }); S.o.fb = "ready"; S.o.step = 4; S.o.basis = ["chest", "sob"]; },
 };
 function route() {
   const h = location.hash.slice(1); S.showPages = false; S.showCosts = false; S.showLog = false;
