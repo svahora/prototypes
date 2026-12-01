@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <!-- sky and background -->
+  <rect width="800" height="450" fill="#BFDDF2"/>
+  <ellipse cx="120" cy="215" rx="140" ry="50" fill="#5E9460"/>
+  <ellipse cx="330" cy="210" rx="120" ry="40" fill="#6FA36B"/>
+  <!-- school building -->
+  <rect x="520" y="110" width="280" height="115" fill="#B8775A"/>
+  <rect x="520" y="100" width="280" height="14" fill="#8E5640"/>
+  <g fill="#E7EEF4" stroke="#8E5640" stroke-width="3">
+    <rect x="545" y="130" width="36" height="30"/><rect x="600" y="130" width="36" height="30"/><rect x="655" y="130" width="36" height="30"/><rect x="710" y="130" width="36" height="30"/>
+    <rect x="545" y="176" width="36" height="30"/><rect x="710" y="176" width="36" height="30"/>
+  </g>
+  <rect x="610" y="175" width="70" height="50" fill="#5B3A2C"/>
+  <!-- grass -->
+  <rect y="220" width="800" height="230" fill="#73B157"/>
+  <g fill="#7FBD62"><rect y="250" width="800" height="28"/><rect y="306" width="800" height="28"/><rect y="362" width="800" height="28"/><rect y="418" width="800" height="32"/></g>
+  <path d="M0 300 L800 268" stroke="#F4F7F2" stroke-width="4" opacity=".8"/>
+  <!-- goal -->
+  <g stroke="#FFFFFF" stroke-width="6" fill="none"><path d="M40 300 V180 H230 V300"/></g>
+  <g stroke="#FFFFFF" stroke-width="1.5" opacity=".55"><path d="M60 180 V300 M90 180 V300 M120 180 V300 M150 180 V300 M180 180 V300 M210 180 V300 M40 210 H230 M40 240 H230 M40 270 H230"/></g>
+  <!-- ball -->
+  <circle cx="275" cy="372" r="16" fill="#FFFFFF" stroke="#333" stroke-width="2"/>
+  <path d="M275 362 l7 5 -3 8 h-8 l-3 -8 z" fill="#333"/>
+  <!-- shadow -->
+  <ellipse cx="420" cy="398" rx="150" ry="16" fill="#3E7A33" opacity=".35"/>
+  <!-- boy sitting on grass -->
+  <g>
+    <!-- left leg straight -->
+    <path d="M400 370 L520 384" stroke="#1F3D66" stroke-width="26" stroke-linecap="round"/>
+    <path d="M490 381 L548 388" stroke="#F2F2F2" stroke-width="20" stroke-linecap="round"/>
+    <rect x="548" y="376" width="30" height="20" rx="8" fill="#222"/>
+    <!-- right leg bent, injured ankle -->
+    <path d="M405 360 L462 318 L505 352" stroke="#1F3D66" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M478 330 L510 356" stroke="#F2F2F2" stroke-width="20" stroke-linecap="round"/>
+    <ellipse cx="512" cy="358" rx="14" ry="12" fill="#D9A07C"/>
+    <rect x="514" y="352" width="30" height="20" rx="8" fill="#222" transform="rotate(25 514 352)"/>
+    <!-- torso -->
+    <path d="M370 370 Q360 300 395 270 L425 270 Q445 310 430 372 Z" fill="#2F6FB3"/>
+    <text x="398" y="330" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="#FFFFFF">7</text>
+    <!-- arms reaching to ankle -->
+    <path d="M420 290 Q470 320 505 350" stroke="#2F6FB3" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <path d="M395 292 Q455 336 500 360" stroke="#2F6FB3" stroke-width="18" stroke-linecap="round" fill="none"/>
+    <circle cx="503" cy="350" r="9" fill="#C68B59"/><circle cx="498" cy="362" r="9" fill="#C68B59"/>
+    <!-- head -->
+    <circle cx="412" cy="245" r="28" fill="#C68B59"/>
+    <path d="M384 240 Q388 210 414 214 Q440 214 440 238 Q428 226 412 228 Q396 228 384 240 Z" fill="#2B1B12"/>
+    <path d="M425 252 Q432 248 438 252" stroke="#5A3A26" stroke-width="2.5" fill="none"/>
+    <path d="M418 262 Q426 258 432 263" stroke="#5A3A26" stroke-width="2.5" fill="none"/>
+  </g>
+  <!-- coach standing -->
+  <g>
+    <rect x="598" y="300" width="18" height="92" rx="8" fill="#3A3F47"/>
+    <rect x="622" y="300" width="18" height="92" rx="8" fill="#3A3F47"/>
+    <rect x="592" y="386" width="28" height="12" rx="5" fill="#222"/><rect x="618" y="386" width="28" height="12" rx="5" fill="#222"/>
+    <path d="M590 305 Q586 240 604 218 L634 218 Q652 240 648 305 Z" fill="#C0392B"/>
+    <path d="M604 228 Q570 262 548 290" stroke="#C0392B" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <circle cx="546" cy="292" r="9" fill="#8D5B3E"/>
+    <path d="M636 228 Q656 262 650 296" stroke="#C0392B" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <circle cx="619" cy="196" r="25" fill="#8D5B3E"/>
+    <path d="M594 190 Q596 166 620 166 Q644 166 646 190 Z" fill="#1E2A3A"/>
+    <rect x="590" y="186" width="66" height="8" rx="4" fill="#1E2A3A"/>
+    <rect x="612" y="232" width="14" height="22" rx="3" fill="#F4F4F4"/>
+  </g>
+</svg>

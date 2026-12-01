@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <!-- wall and floor -->
+  <rect width="800" height="450" fill="#B9C4CE"/>
+  <rect y="330" width="800" height="120" fill="#7C5C44"/>
+  <path d="M0 362 H800 M0 398 H800 M0 432 H800" stroke="#6B4D38" stroke-width="2"/>
+  <rect y="322" width="800" height="10" fill="#E9E4DA"/>
+  <!-- night window -->
+  <rect x="70" y="70" width="190" height="150" fill="#1E2C48" stroke="#E9E4DA" stroke-width="10"/>
+  <path d="M165 70 V220 M70 145 H260" stroke="#E9E4DA" stroke-width="6"/>
+  <circle cx="215" cy="105" r="16" fill="#F3EBC8"/><circle cx="222" cy="100" r="14" fill="#1E2C48"/>
+  <circle cx="110" cy="100" r="2" fill="#F3EBC8"/><circle cx="130" cy="180" r="2" fill="#F3EBC8"/><circle cx="235" cy="185" r="2" fill="#F3EBC8"/>
+  <!-- lamp glow -->
+  <circle cx="660" cy="190" r="120" fill="#FFE3A3" opacity=".35"/>
+  <rect x="655" y="200" width="10" height="90" fill="#555"/>
+  <path d="M625 200 L695 200 L680 150 L640 150 Z" fill="#F2D38A"/>
+  <!-- side table with pill bottles -->
+  <rect x="600" y="288" width="120" height="14" rx="3" fill="#5B4030"/>
+  <rect x="612" y="300" width="10" height="40" fill="#5B4030"/><rect x="698" y="300" width="10" height="40" fill="#5B4030"/>
+  <g><rect x="618" y="262" width="16" height="26" rx="3" fill="#E58A2E"/><rect x="616" y="256" width="20" height="8" rx="2" fill="#F4F4F4"/></g>
+  <g><rect x="642" y="268" width="14" height="20" rx="3" fill="#E58A2E"/><rect x="640" y="263" width="18" height="7" rx="2" fill="#F4F4F4"/></g>
+  <g><rect x="664" y="264" width="16" height="24" rx="3" fill="#E58A2E"/><rect x="662" y="258" width="20" height="8" rx="2" fill="#F4F4F4"/></g>
+  <!-- armchair with stacked pillows -->
+  <rect x="300" y="160" width="250" height="190" rx="28" fill="#6E3F33"/>
+  <rect x="270" y="235" width="60" height="120" rx="22" fill="#5E352B"/>
+  <rect x="520" y="235" width="60" height="120" rx="22" fill="#5E352B"/>
+  <rect x="325" y="178" width="200" height="40" rx="16" fill="#E8E2D6"/>
+  <rect x="330" y="206" width="190" height="34" rx="14" fill="#D7D0C2"/>
+  <rect x="320" y="290" width="210" height="60" rx="14" fill="#7E4A3C"/>
+  <!-- man sitting upright, leaning forward, hands on knees -->
+  <path d="M370 300 Q360 230 400 208 L452 208 Q488 232 478 300 Z" fill="#8DB3D6"/>
+  <path d="M392 222 Q356 262 372 312" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M462 222 Q496 262 482 312" stroke="#8DB3D6" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <!-- thighs -->
+  <path d="M380 312 L330 330 M470 312 L520 332" stroke="#4E5B6B" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="368" cy="314" r="11" fill="#E2B595"/><circle cx="486" cy="314" r="11" fill="#E2B595"/>
+  <!-- lower legs, swollen ankles on footstool -->
+  <rect x="300" y="380" width="250" height="40" rx="14" fill="#5E352B"/>
+  <path d="M332 330 L318 372 M518 332 L534 372" stroke="#4E5B6B" stroke-width="30" stroke-linecap="round"/>
+  <ellipse cx="318" cy="374" rx="24" ry="16" fill="#E2B595"/>
+  <ellipse cx="536" cy="374" rx="24" ry="16" fill="#E2B595"/>
+  <rect x="290" y="368" width="54" height="16" rx="8" fill="#3B5876"/><rect x="510" y="368" width="54" height="16" rx="8" fill="#3B5876"/>
+  <!-- head -->
+  <circle cx="426" cy="180" r="34" fill="#E2B595"/>
+  <path d="M392 172 Q396 140 426 142 Q458 142 460 172 Q452 158 426 156 Q402 158 392 172 Z" fill="#CFCFCF"/>
+  <ellipse cx="413" cy="182" rx="3" ry="4" fill="#3A2A20"/><ellipse cx="439" cy="182" rx="3" ry="4" fill="#3A2A20"/>
+  <ellipse cx="426" cy="200" rx="7" ry="6" fill="#7A3E36"/>
+  <path d="M404 170 Q412 166 420 170 M432 170 Q440 166 448 170" stroke="#7D7D7D" stroke-width="2" fill="none"/>
+  <!-- breath marks -->
+  <path d="M446 206 q8 -4 16 0 q8 4 16 0 M452 218 q8 -4 16 0" stroke="#FFFFFF" stroke-width="2.5" fill="none" opacity=".8"/>
+</svg>

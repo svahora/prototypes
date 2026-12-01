@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <!-- wall and floor -->
+  <rect width="800" height="450" fill="#CFDCCB"/>
+  <rect y="300" width="800" height="150" fill="#A8794E"/>
+  <path d="M0 330 H800 M0 364 H800 M0 402 H800 M120 300 V330 M300 330 V364 M520 300 V330 M650 364 V402 M210 402 V450 M460 402 V450" stroke="#8F6440" stroke-width="2"/>
+  <rect y="292" width="800" height="10" fill="#EFEDE6"/>
+  <!-- picture frame and door -->
+  <rect x="80" y="70" width="110" height="80" fill="#EFEDE6" stroke="#8F6440" stroke-width="6"/>
+  <path d="M92 138 L120 104 L140 124 L156 108 L180 138 Z" fill="#8FB58A"/>
+  <rect x="660" y="60" width="110" height="240" fill="#EFEDE6" stroke="#C8C2B4" stroke-width="4"/>
+  <circle cx="680" cy="190" r="6" fill="#B59B5C"/>
+  <!-- bed -->
+  <rect x="380" y="150" width="20" height="160" fill="#7B5638"/>
+  <rect x="390" y="210" width="260" height="70" rx="8" fill="#F1EEE7"/>
+  <rect x="440" y="196" width="220" height="70" rx="10" fill="#8C6BB0"/>
+  <path d="M440 220 H660 M440 244 H660" stroke="#7A5C9C" stroke-width="3"/>
+  <rect x="400" y="190" width="70" height="30" rx="12" fill="#FFFFFF"/>
+  <rect x="640" y="210" width="16" height="100" fill="#7B5638"/>
+  <!-- rug -->
+  <ellipse cx="300" cy="392" rx="210" ry="36" fill="#B5503E"/>
+  <ellipse cx="300" cy="392" rx="180" ry="26" fill="none" stroke="#E2B04A" stroke-width="4"/>
+  <!-- walker tipped over -->
+  <g stroke="#9AA3AD" stroke-width="8" fill="none" stroke-linecap="round">
+    <path d="M110 380 L230 344 M120 410 L240 374 M110 380 L120 410 M230 344 L240 374 M150 368 L160 398 M200 353 L210 383"/>
+  </g>
+  <!-- woman sitting on the floor, back against the bed -->
+  <path d="M420 330 Q400 270 430 236 L470 236 Q494 270 482 330 Z" fill="#D98FA8"/>
+  <path d="M434 252 Q404 290 420 320" stroke="#D98FA8" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <circle cx="420" cy="322" r="9" fill="#E8C3A4"/>
+  <path d="M474 252 Q512 280 540 300" stroke="#D98FA8" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <circle cx="542" cy="302" r="9" fill="#E8C3A4"/>
+  <!-- legs out on the floor -->
+  <path d="M440 336 L330 360" stroke="#D98FA8" stroke-width="34" stroke-linecap="round"/>
+  <path d="M470 338 L360 380" stroke="#C47C94" stroke-width="30" stroke-linecap="round"/>
+  <ellipse cx="316" cy="362" rx="16" ry="11" fill="#E8C3A4"/>
+  <rect x="330" y="372" width="34" height="16" rx="8" fill="#6C7FA6" transform="rotate(-20 330 372)"/>
+  <!-- lost slipper -->
+  <rect x="250" y="404" width="34" height="14" rx="7" fill="#6C7FA6"/>
+  <!-- head -->
+  <circle cx="451" cy="212" r="30" fill="#E8C3A4"/>
+  <path d="M421 206 Q424 178 452 178 Q480 178 482 206 Q470 196 452 196 Q434 196 421 206 Z" fill="#EDEDED"/>
+  <circle cx="452" cy="174" r="12" fill="#EDEDED"/>
+  <ellipse cx="440" cy="214" rx="3" ry="3.5" fill="#3A2A20"/><ellipse cx="462" cy="214" rx="3" ry="3.5" fill="#3A2A20"/>
+  <path d="M444 228 Q451 232 458 228" stroke="#8A5A48" stroke-width="2.5" fill="none"/>
+  <!-- glasses on the floor -->
+  <g stroke="#333" stroke-width="2.5" fill="none"><circle cx="560" cy="398" r="9"/><circle cx="584" cy="398" r="9"/><path d="M569 398 H575"/></g>
+</svg>

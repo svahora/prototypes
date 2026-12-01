@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>Medic Sim Shift Track</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: desktop app shell. Top bar with a trainee/officer switch; a left rail for where you are; a wide work area. The call takes the full width in three columns: patient and monitor, the conversation, the actions. Stacks to one column on narrow screens. */
+:root {
+  --bg: #E9EDF1; --surface: #FFFFFF; --sunk: #F3F5F8; --ink: #15212C; --muted: #5A6976; --line: #D3DAE1;
+  --accent: #1D5DA6; --accent-ink: #FFFFFF; --accent-soft: #E3ECF7;
+  --ok: #1D7A4E; --ok-soft: #E2F2EA; --warn: #9C5C00; --warn-soft: #FBF0DD; --crit: #B0261E; --crit-soft: #FBE6E4;
+  --monitor: #0A1015; --trace: #39D97A;
+  --land: #EEF3EC; --land-out: #DDE4E9; --park: #CFE5CC; --water: #8DC0E4; --road: #FFFFFF; --road-edge: #C7D0D8; --road-major: #F6D27C;
+  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1318; --surface: #16202A; --sunk: #111A22; --ink: #E5ECF2; --muted: #93A3B1; --line: #2A3744;
+  --accent: #6EA7E6; --accent-ink: #0D1318; --accent-soft: #1A2D42;
+  --ok: #52C48C; --ok-soft: #15301F; --warn: #E6A23C; --warn-soft: #33260F; --crit: #F07168; --crit-soft: #3A1715;
+  --monitor: #04070A; --land: #1A2530; --land-out: #111920; --park: #1E3A2A; --water: #2C5777; --road: #354555; --road-edge: #222E39; --road-major: #7A6129; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0D1318; --surface: #16202A; --sunk: #111A22; --ink: #E5ECF2; --muted: #93A3B1; --line: #2A3744;
+  --accent: #6EA7E6; --accent-ink: #0D1318; --accent-soft: #1A2D42;
+  --ok: #52C48C; --ok-soft: #15301F; --warn: #E6A23C; --warn-soft: #33260F; --crit: #F07168; --crit-soft: #3A1715;
+  --monitor: #04070A; --land: #1A2530; --land-out: #111920; --park: #1E3A2A; --water: #2C5777; --road: #354555; --road-edge: #222E39; --road-major: #7A6129; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; }
+.brand h1 { font: 700 26px/1 var(--display); letter-spacing: .03em; margin: 0; text-transform: uppercase; }
+.brand span { color: var(--muted); font-size: 12px; }
+.switch { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.switch button { border: 0; background: none; padding: 8px 16px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.switch.theme button { padding: 8px 12px; }
+.switch.theme button[aria-pressed="true"] { background: var(--sunk); color: var(--ink); border: 1px solid var(--line); }
+.app { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; min-height: 680px; display: grid; grid-template-columns: 260px 1fr; overflow: hidden; }
+.app.full { grid-template-columns: 1fr; }
+.rail { background: var(--sunk); border-right: 1px solid var(--line); padding: 22px 18px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.main { padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.center { max-width: 560px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; } .rail { border-right: 0; border-bottom: 1px solid var(--line); } .main { padding: 22px 18px; } }
+.eyebrow { font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h2 { font: 700 34px/1.05 var(--display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h3 { font: 600 18px/1.15 var(--display); margin: 0; letter-spacing: .03em; text-transform: uppercase; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 960px) { .cols { grid-template-columns: 1fr; } }
+.btn { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 15px; background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: var(--sunk); color: var(--ink); border: 1px solid var(--line); }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.card { background: var(--sunk); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.p-ok { background: var(--ok-soft); color: var(--ok); }
+.p-warn { background: var(--warn-soft); color: var(--warn); }
+.p-crit { background: var(--crit-soft); color: var(--crit); }
+.p-info { background: var(--accent-soft); color: var(--accent); }
+.p-dim { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+.note { font-size: 12px; color: var(--muted); text-align: center; }
+.navbtn { border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 10px; font-weight: 500; display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; }
+.navbtn[aria-current="true"] { background: var(--surface); border: 1px solid var(--line); font-weight: 600; }
+.stat strong { font: 700 30px/1 var(--display); display: block; font-variant-numeric: tabular-nums; }
+
+/* Track */
+.rail-stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+.st { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative; padding-right: 10px; }
+.st .dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 16px var(--display); border: 2px solid var(--line); background: var(--surface); color: var(--muted); z-index: 1; }
+.st:not(:last-child)::after { content: ""; position: absolute; left: 36px; right: 0; top: 17px; height: 2px; background: var(--line); }
+.st.done .dot { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.st.done:not(:last-child)::after { background: var(--ok); }
+.st.now .dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.st b { font: 600 19px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.st.soon { opacity: .6; }
+@media (max-width: 700px) { .rail-stages { grid-template-columns: 1fr 1fr; row-gap: 16px; } .st::after { display: none; } }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--sunk); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+.tablewrap tr:last-child td { border-bottom: 0; }
+.mastery { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Call */
+.callwrap { display: flex; flex-direction: column; min-height: 680px; }
+.callbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 22px; background: var(--monitor); color: #DDE6EE; flex-wrap: wrap; }
+.callbar .title { font: 600 22px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.callbar .title small { display: block; color: #8FA0AE; font: 500 13px var(--body); text-transform: none; letter-spacing: 0; }
+.clock { font: 700 44px/1 var(--mono); font-variant-numeric: tabular-nums; color: #F3F6F8; text-align: right; }
+.clock.low { color: #F2B04A; }
+.clock.over { color: #FF7A6E; }
+.clock small { display: block; font: 500 11px var(--body); color: #8FA0AE; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.callgrid { display: grid; grid-template-columns: 300px 1fr 330px; flex: 1; min-height: 0; }
+@media (max-width: 1060px) { .callgrid { grid-template-columns: 1fr; } }
+.patient { background: var(--monitor); color: #C9D4DC; padding: 0 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.trace { height: 70px; overflow: hidden; position: relative; border-bottom: 1px solid #1B2730; }
+.trace svg { position: absolute; left: 0; top: 0; width: 200%; height: 70px; }
+.trace.on svg { animation: sweep 3s linear infinite; }
+@keyframes sweep { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .trace.on svg { animation: none; } }
+.vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-family: var(--mono); color: #6B7B87; font-size: 11px; letter-spacing: .05em; }
+.vitals div { border: 1px solid #1B2730; border-radius: 10px; padding: 8px 10px; }
+.vitals b { display: block; font-size: 26px; color: #3B4954; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.vitals .on b { color: var(--trace); }
+.vitals .on.bp b { color: #E8EEF2; }
+.chart { font-size: 13px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #1B2730; padding-top: 12px; }
+.chart b { color: #E8EEF2; font: 600 14px var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.chart span { color: #8FA0AE; }
+.convo { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-width: 0; }
+.coach { margin: 14px 18px 0; background: var(--accent-soft); border-radius: 12px; padding: 11px 14px; font-size: 14px; display: flex; gap: 10px; }
+.coach b { color: var(--accent); white-space: nowrap; }
+.log { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 470px; min-height: 260px; }
+.msg { max-width: 78%; padding: 10px 13px; border-radius: 14px; font-size: 14px; }
+.msg.scene { background: var(--sunk); border: 1px solid var(--line); align-self: flex-start; }
+.msg.me { background: var(--accent); color: var(--accent-ink); align-self: flex-end; }
+.msg.radio { align-self: center; border: 1px dashed var(--line); color: var(--muted); font-family: var(--mono); font-size: 12px; text-align: center; max-width: 90%; }
+.msg .cost { display: block; font: 600 11px var(--mono); opacity: .85; margin-top: 3px; }
+.say { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.say input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--sunk); border-radius: 12px; padding: 11px 12px; }
+.acts { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); }
+.group { display: flex; flex-direction: column; gap: 6px; }
+.group > span { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.act { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--sunk); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 500; text-align: left; width: 100%; }
+.act .c { font: 600 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.act.free .c { color: var(--ok); }
+.act:disabled { opacity: .45; cursor: default; }
+.act:disabled .c::before { content: "done · "; }
+.demo { border: 0; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; padding: 0; align-self: flex-start; }
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 20px); transform: translateX(-50%); background: var(--ink); color: var(--surface); font: 700 15px var(--mono); padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 20px rgb(0 0 0 / .25); z-index: 10; white-space: nowrap; }
+
+/* Questions, feedback, review */
+.progress { display: flex; gap: 6px; max-width: 420px; }
+.progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.progress i.on { background: var(--accent); }
+textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); background: var(--sunk); border-radius: 12px; padding: 12px; resize: vertical; line-height: 1.45; }
+.err { color: var(--crit); font-size: 13px; }
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.score { border-radius: 14px; padding: 14px; border: 1px solid var(--line); background: var(--sunk); }
+.score strong { font: 700 36px/1 var(--display); display: block; font-variant-numeric: tabular-nums; }
+.list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.check i { font-style: normal; font-weight: 700; width: 16px; flex: none; }
+.crit-box { background: var(--crit-soft); color: var(--crit); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.from { border-left: 3px solid var(--accent); padding-left: 12px; border-radius: 0; }
+.ai { border: 1px dashed var(--line); border-radius: 14px; padding: 14px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.field textarea { min-height: 64px; }
+.reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.reasons button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 10px; font-size: 12px; }
+.reasons button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--ok); }
+.transcript { font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.transcript div { display: grid; grid-template-columns: 52px 1fr; gap: 10px; }
+.transcript span { font-family: var(--mono); color: var(--muted); font-size: 13px; }
+
+/* Map */
+.shifts { display: inline-flex; gap: 4px; background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 4px; flex-wrap: wrap; }
+.shifts button { border: 0; background: none; border-radius: 9px; padding: 7px 12px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.shifts button[aria-pressed="true"] { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.shifts button:disabled { cursor: not-allowed; opacity: .7; }
+.mapgrid { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+@media (max-width: 1060px) { .mapgrid { grid-template-columns: 1fr; } }
+.mapbox { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0; }
+.map { display: block; width: 100%; height: auto; }
+.map text { font-family: var(--body); }
+.m-town { font: 600 13px var(--body); letter-spacing: .14em; text-transform: uppercase; fill: var(--muted); }
+.m-area { font: 600 15px var(--display); letter-spacing: .08em; text-transform: uppercase; fill: var(--muted); }
+.m-park { font: 500 11px var(--body); fill: var(--ok); }
+.m-shield { font: 700 11px var(--mono); fill: var(--ink); }
+.m-pin { font: 700 16px var(--display); fill: var(--surface); pointer-events: none; }
+.pin { cursor: pointer; outline: none; }
+.pin .body { fill: var(--muted); stroke: var(--surface); stroke-width: 3; }
+.pin.s-current .body { fill: var(--accent); }
+.pin.s-current .m-pin { fill: var(--accent-ink); }
+.pin.s-review .body { fill: var(--accent); }
+.pin.s-review .m-pin { fill: var(--accent-ink); }
+.pin.s-cleared .body, .pin.s-ready .body { fill: var(--ok); }
+.pin.s-retry .body { fill: var(--warn); }
+.pin.s-locked .body { fill: var(--line); }
+.pin .lock { fill: none; stroke: var(--muted); stroke-width: 2; }
+.pin .badge { fill: var(--warn); stroke: var(--surface); stroke-width: 2; }
+.pin .ring { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 4; }
+.pin:focus-visible .body { stroke: var(--ink); }
+.halo { fill: var(--accent); opacity: .35; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) { .halo { animation: pulse 1.6s ease-out infinite; } }
+@keyframes pulse { from { transform: scale(.9); opacity: .5; } to { transform: scale(2); opacity: 0; } }
+.panel { border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); min-width: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1060px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--sunk); border-radius: 12px; padding: 9px 10px; }
+.step b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step .small { display: block; font-size: 12px; }
+.step .n { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--display); background: var(--line); color: var(--muted); }
+.step.s-current .n, .step.s-review .n { background: var(--accent); color: var(--accent-ink); }
+.step.s-cleared .n, .step.s-ready .n { background: var(--ok); color: var(--surface); }
+.step.s-retry .n { background: var(--warn); color: var(--surface); }
+.step.sel { border-color: var(--accent); }
+.step.s-locked { opacity: .7; }
+
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.foot .note { text-align: left; }
+.hud { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 4px 2px 0; }
+.hud-t { font: 700 30px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+.hud-p { font-size: 16px; flex: 1; min-width: 180px; }
+.hud-p b { font: 700 22px var(--display); }
+.levels { display: flex; gap: 6px; }
+.lv { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.lv.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mapgrid { grid-template-columns: 1fr 320px; }
+.map .base { opacity: .6; }
+.pin .hit { fill: transparent; }
+.pin.s-locked .body { fill: var(--muted); stroke-width: 2; opacity: .55; }
+.m-pin { font-size: 18px; }
+.mtitle { font-size: 26px; }
+.dispatch { font-family: var(--mono); font-size: 14px; line-height: 1.5; background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.big { display: block; font: 700 30px var(--display); color: var(--ink); }
+.all { border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; }
+.all summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.all ol { margin: 8px 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.all p { margin-top: 6px; }
+.introwrap { min-height: 680px; display: flex; flex-direction: column; }
+.introwrap .center { width: 100%; }
+.cta { margin-top: auto; display: flex; justify-content: flex-end; padding: 24px 32px; border-top: 1px solid var(--line); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tiles.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 520px) { .tiles, .tiles.three { grid-template-columns: 1fr; } }
+.tile { background: var(--sunk); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.tile .emo { font-size: 30px; line-height: 1; margin-bottom: 6px; }
+.tile b { font-size: 16px; }
+.linkish { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; }
+.themebtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.themebtn:hover { background: var(--sunk); }
+.proto { border: 1px dashed var(--muted); border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+.proto-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.proto-tag { font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); padding: 4px 10px; border-radius: 999px; }
+.counter { text-align: right; }
+.counter b { display: block; font: 700 46px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .counter.bump b { animation: bump .5s ease-out; } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.meterbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.meterbar i { display: block; height: 100%; background: var(--ok); transition: width .4s; }
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.chk { display: flex; align-items: center; gap: 16px; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; background: var(--surface); flex-wrap: wrap; }
+.chk .grow { display: flex; flex-direction: column; gap: 2px; min-width: 200px; }
+.chk b { font-size: 17px; }
+.chk .box { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 2px solid var(--line); display: grid; place-items: center; font: 700 17px var(--display); color: var(--muted); }
+.chk.s-current { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.chk.s-current .box { border-color: var(--accent); color: var(--accent); }
+.chk:not(.s-current):not(.s-locked) .box { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.chk.s-locked { opacity: .6; }
+.chk-a { min-width: 140px; display: flex; justify-content: flex-end; }
+.time { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time.over { color: var(--crit); }
+.barbtn { background: transparent; color: #DDE6EE; border: 1px solid #2C3A46; }
+.barbtn:hover { background: #16212A; }
+
+/* Call screen v2: monitor strip on top, conversation and actions below */
+.callwrap { display: flex; flex-direction: column; height: max(680px, calc(100vh - 150px)); }
+.callbar { padding: 12px 18px; }
+.cb-l, .cb-r { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.barbtn { border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+.clockbox { position: relative; text-align: right; }
+.flash { position: absolute; right: 0; top: 100%; margin-top: 4px; font: 700 12px var(--mono); color: #F2B04A; white-space: nowrap; opacity: 0; }
+.flash.show { animation: flash 2.2s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0; transform: translateY(-4px); } 10% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flash.show { animation: none; opacity: 1; } }
+.monitor { background: var(--monitor); display: grid; grid-template-columns: 1fr auto; gap: 18px; padding: 10px 18px 16px; align-items: center; border-top: 1px solid #1B2730; }
+.monitor .trace { height: 78px; border: 1px solid #1B2730; border-radius: 10px; position: relative; overflow: hidden; display: grid; place-items: center; }
+.monitor .trace svg { height: 78px; }
+.monitor .trace .off { font: 500 12px var(--mono); color: #4A5A66; letter-spacing: .06em; text-transform: uppercase; }
+.vrow { display: grid; grid-template-columns: repeat(4, 112px); gap: 8px; }
+.vt { border: 1px solid #1B2730; border-radius: 10px; padding: 8px 10px; font-family: var(--mono); color: #4A5A66; }
+.vt span { display: block; font-size: 11px; letter-spacing: .06em; }
+.vt b { display: block; font-size: 30px; line-height: 1.1; color: #33414C; font-variant-numeric: tabular-nums; }
+.vt small { font-size: 10px; }
+.vt.on { color: #6B7B87; }
+.vt.on b { color: var(--trace); }
+.vt.on.bp b { color: #E8EEF2; font-size: 24px; }
+@media (max-width: 1060px) { .monitor { grid-template-columns: 1fr; } .vrow { grid-template-columns: repeat(2, 1fr); } }
+.playgrid { display: grid; grid-template-columns: 1fr 380px; flex: 1; min-height: 0; }
+@media (max-width: 1060px) { .playgrid { grid-template-columns: 1fr; } .callwrap { height: auto; } }
+.convo { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.convo .log { flex: 1; max-height: none; min-height: 220px; overflow-y: auto; }
+.convo .say { margin-top: auto; }
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--sunk); }
+.chartbox { border-bottom: 1px solid var(--line); padding: 12px 16px; }
+.chartbox summary { cursor: pointer; font: 600 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.chartrows { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13px; }
+.chartrows span { color: var(--muted); margin-right: 6px; }
+.chartrows span::after { content: ":"; }
+.side .acts { flex: 1; overflow-y: auto; background: none; padding: 14px 16px; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.side .act { width: auto; padding: 7px 10px; border-radius: 999px; background: var(--surface); font-size: 13px; gap: 8px; }
+.side .act.done { background: none; border-style: dashed; opacity: .6; }
+.side .act:disabled .c::before { content: none; }
+.handover { padding: 14px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+
+/* Call screen v3: chat-only, chart and time costs always visible */
+.playgrid { grid-template-columns: 1fr 360px; }
+.side { padding: 16px; gap: 14px; overflow-y: auto; }
+.sidecard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sidecard h4 { margin: 0; font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.costs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.costs li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.costs li:last-child { border-bottom: 0; }
+.costs b { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; }
+.costs li.used { color: var(--muted); }
+.convo .say input { font-size: 15px; padding: 13px 14px; }
+.costs li.cg { border: 0; padding: 10px 0 2px; font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.playgrid { grid-template-columns: 1fr 320px; }
+.costwrap { position: relative; }
+.costpop { position: absolute; right: 0; top: calc(100% + 10px); width: 340px; max-width: calc(100vw - 40px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 12px 32px rgb(0 0 0 / .25); z-index: 20; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.costpop h4 { margin: 0; font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+.bar-l { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.bar-r { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar-r .themebtn { margin-left: auto; }
+.topbtn { padding: 8px 12px; font-size: 13px; }
+.topbar .clock { color: var(--ink); font-size: 36px; }
+.topbar .clock small { color: var(--muted); }
+.topbar .clock.low { color: var(--warn); }
+.topbar .clock.over { color: var(--crit); }
+.topbar .clockbox { text-align: center; }
+.topbar .flash { left: -80px; right: -80px; text-align: center; color: var(--warn); }
+.topbar .costpop { left: 0; right: auto; }
+@media (max-width: 860px) { .topbar { grid-template-columns: 1fr; } .bar-r .themebtn { margin-left: 0; } }
+.clockcard { align-items: center; padding: 16px 16px 26px; }
+.clockcard .clockbox { text-align: center; }
+.clockcard .clock { color: var(--ink); font-size: 48px; text-align: center; }
+.clockcard .clock small { color: var(--muted); }
+.clockcard .clock.low { color: var(--warn); }
+.clockcard .clock.over { color: var(--crit); }
+.clockcard { position: relative; }
+.clockcard .clockbox { position: static; }
+.clockcard .flash { left: 12px; right: 12px; top: auto; bottom: 8px; text-align: center; white-space: normal; color: var(--warn); }
+.callbar .costpop { right: 0; left: auto; }
+.scene { margin: 0 0 4px; align-self: flex-start; max-width: 78%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+.scene img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.scene figcaption { position: absolute; left: 10px; top: 10px; font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; background: rgb(0 0 0 / .6); color: #fff; padding: 3px 8px; border-radius: 999px; }
+.micbtn { font-size: 16px; padding: 14px 26px; min-width: 150px; }
+.micbtn.on { background: var(--crit); color: #fff; }
+.say.voicefirst input { font-size: 14px; background: var(--surface); }
+.sendsm { padding: 10px 14px; font-size: 14px; }
+.thumb { width: 96px; height: 60px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); flex: none; }
+.chk.s-locked .thumb { filter: grayscale(1); }
+@media (prefers-reduced-motion: no-preference) { .micbtn.on { animation: micpulse 1.2s ease-in-out infinite; } }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 6px var(--crit-soft); } }
+.msg.radio { align-self: flex-start; text-align: left; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--ink); font-family: var(--mono); font-size: 13px; max-width: 78%; }
+.msg .from { display: block; font: 700 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); margin-bottom: 4px; }
+.coach.bottom { margin: 0 18px 10px; }
+</style>
+
+<div class="wrap">
+  <div class="bar topbar">
+    <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div></div>
+    <div class="bar-c" id="barCenter"></div>
+    <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span><button id="themeBtn" class="themebtn" aria-label="Switch theme"></button></div>
+  </div>
+  <div class="app" id="app"></div>
+  <section class="proto" aria-label="Prototype controls" hidden>
+    <div class="proto-h"><span class="proto-tag">🛠️ Prototype controls</span><span class="small muted">Not part of the app. Sample data, scripted replies, stylized map. Nothing is saved.</span></div>
+    <div class="row"><span class="small muted">View as</span>
+      <div class="switch" role="group" aria-label="View as">
+        <button id="vTrainee" aria-pressed="true">Trainee</button>
+        <button id="vOfficer" aria-pressed="false">Training officer</button>
+      </div></div>
+  </section>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (s) => { const a = Math.abs(Math.round(s)); return (s < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
+const costTxt = (c) => (c ? "−" + fmt(c) : "free");
+
+const S = {
+  view: "trainee", tScreen: "intro", oScreen: "home", sel: "chest",
+  practice: "new",
+  calls: [
+    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "new", type: "Practice", limit: 600, practice: true, img: "photos/practice.svg" },
+    { id: "chest", title: "Chest pain", who: "58-year-old man, pressure spreading to his arm", area: "Nichols", status: "new", type: "Cardiac", limit: 1200, img: "photos/chest.jpg" },
+    { id: "sob", title: "Short of breath", who: "80-year-old man, swollen legs", area: "Long Hill", status: "new", type: "Breathing", limit: 900, sampleUsed: 812, img: "photos/sob.svg" },
+    { id: "fall", title: "Lift assist", who: "88-year-old woman on the floor", area: "Near Route 108", status: "new", type: "Falls", limit: 600, sampleUsed: 545, img: "photos/fall.svg" },
+  ],
+  call: null, qi: 0, answers: [], draft: null, final: null, edits: {}, reasons: {}, note: "", released: 6, unedited: 2, streak: 0,
+};
+
+const CALLS = {
+  training: {
+    title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 600, coach: true,
+    photo: { src: "photos/practice.svg", alt: "A boy in a blue jersey sitting on a school soccer field holding his right ankle, his coach standing beside him." },
+    dispatch: "Medic 4, Priority 3. 15-year-old boy, ankle injury at the school field. Conscious and breathing.",
+    arrival: "You arrive at the field. A coach waves you over. The boy is sitting on the grass holding his right ankle.",
+    chart: [["Patient", "15, male"], ["Complaint", "Right ankle injury"]],
+    actions: [
+      { id: "routine", label: "Scene safe, PPE on", cost: 0, kw: ["scene", "safe", "ppe", "gloves"], reply: "The field is clear. You pull your gloves on." },
+      { id: "ask", label: "Ask what happened", cost: 0, kw: ["what happened", "how did", "happen"], reply: "\"I landed on it wrong going for a header. I heard a pop.\"" },
+      { id: "cms", t: "exam", label: "Check pulse and feeling in the foot", cost: 60, kw: ["pulse", "feel", "sensation", "cms", "wiggle", "toes"], chart: ["Foot", "Pulse strong, sensation intact"], reply: "Pulse strong. He can wiggle his toes and feels your touch." },
+      { id: "splint", t: "splint", label: "Splint", cost: 180, kw: ["splint"], chart: ["Treatment", "Right ankle splinted"], reply: "The ankle is splinted. He says it feels a bit better." },
+    ],
+    coachSteps: [
+      { need: "routine", text: "Type everything you say or do. Start by calling scene safety and PPE. You're checked on it every call." },
+      { need: "ask", text: "Ask him what happened. Talking is free: the clock doesn't jump." },
+      { need: "cms", text: "Check the pulse and feeling in his foot. Actions cost time; the list on the right shows how much." },
+      { need: "splint", text: "Splint the ankle. Bigger jobs cost more time." },
+      { need: "end", text: "When you're ready, give your handover to the nurse, for example \"Handing over: 15-year-old...\". That ends the call." },
+    ],
+  },
+  chest: {
+    title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 1200,
+    photo: { src: "photos/chest.jpg", alt: "A man on a sofa with a fist pressed to his chest, his wife beside him; a lawnmower left mid-lawn outside and a pill bottle on the table." },
+    dispatch: "Medic 4, Priority 1. 58-year-old man with chest pain. Conscious and breathing.",
+    arrival: "His wife, Linda, meets you at the door. He's sitting on the couch, pale and sweaty, a hand on his chest.",
+    chart: [["Patient", "58, male"], ["Complaint", "Chest pain"]],
+    actions: [
+      { id: "routine", label: "Scene safe, PPE on", cost: 0, kw: ["scene", "safe", "ppe", "gloves"], reply: "Nothing unsafe in the house. One patient." },
+      { id: "ask", label: "Ask about the pain", cost: 0, kw: ["pain", "hurt", "describe", "when did", "feel like"], reply: "\"Crushing, right here. It goes into my left arm and jaw. Started about 25 minutes ago mowing the lawn.\"", chart: ["Pain", "Crushing, to left arm and jaw, 25 min"] },
+      { id: "meds", label: "Medicines and allergies", cost: 0, kw: ["medic", "allerg", "pills", "prescri", "take any"], reply: "\"No allergies. Lisinopril, atorvastatin. I've got nitro tablets in the kitchen, haven't taken any.\" No erectile dysfunction drugs.", chart: ["Meds", "Lisinopril, atorvastatin, own nitro. NKDA"] },
+      { id: "monitor", t: "monitor", label: "Monitor and pulse oximeter", cost: 60, kw: ["monitor", "pulse ox", "spo2", "sat", "heart rate", "leads on"], chart: [["HR", "104, sinus tachycardia"], ["SpO2", "93% room air"]], reply: "Sinus tachycardia, 104. SpO2 93% on room air." },
+      { id: "bp", t: "bp", label: "Blood pressure", cost: 60, kw: ["blood pressure", "\\bbp\\b", "\\bnibp\\b"], chart: ["BP", "148/92"], reply: "148 over 92." },
+      { id: "ecg", t: "ecg", label: "12-lead", cost: 180, kw: ["12", "twelve", "ekg", "ecg"], reply: "The 12-lead prints. ST elevation in II, III and aVF.", chart: ["12-lead", "ST elevation II, III, aVF"] },
+      { id: "o2", t: "oxygen", label: "Oxygen", cost: 30, kw: ["oxygen", "\\bo2\\b", "cannula"], chart: ["Oxygen", "Nasal cannula, SpO2 97%"], reply: "Within a couple of minutes his SpO2 reads 97%." },
+      { id: "asa", t: "med", label: "Aspirin", cost: 60, kw: ["aspirin", "\\basa\\b"], chart: ["Given", "Aspirin"], reply: "He chews the aspirin." },
+      { id: "iv", t: "iv", label: "Start an IV", cost: 120, kw: ["\\biv\\b", "line in", "access"], chart: ["IV", "Left forearm"], reply: "IV in, left forearm, flushes well." },
+      { id: "ntg", t: "med", label: "Nitroglycerin", cost: 60, kw: ["nitro", "\\bntg\\b"], chart: ["Given", "Nitroglycerin, pain 8 to 5, BP 132/84"], reply: "Pain goes from 8 to 5. BP 132 over 84." },
+      { id: "move", t: "stretcher", label: "Stretcher to the truck", cost: 120, kw: ["stretcher", "load", "truck", "carry", "move him"], reply: "He's on the stretcher and loaded." },
+    ],
+  },
+};
+/* One time-cost table for every scenario (estimates until confirmed, Q12). Scenario actions take their cost from it. */
+const TIME_COSTS = [
+  { g: "Assess", items: [["monitor", "Attach the monitor and pulse ox", 60], ["bp", "Take a blood pressure", 60], ["ecg", "Run a 12-lead", 180], ["glucose", "Check blood glucose", 60], ["exam", "Focused physical exam", 60]] },
+  { g: "Treat", items: [["oxygen", "Put on oxygen", 30], ["iv", "Start an IV", 120], ["med", "Give a medicine", 60], ["bleed", "Control bleeding", 60], ["splint", "Splint a limb", 180]] },
+  { g: "Move", items: [["stretcher", "Get the stretcher and load the patient", 120], ["chair", "Stair chair down the stairs", 180]] },
+];
+const TIME = Object.fromEntries(TIME_COSTS.flatMap((x) => x.items.map(([k, , c]) => [k, c])));
+Object.values(CALLS).forEach((c) => c.actions.forEach((a) => { if (a.t) a.cost = TIME[a.t]; }));
+const QUESTIONS = [
+  "What was your first impression when you walked in, and what gave it to you?",
+  "Walk me through the order you did things in. Why that order?",
+  "When did you get the 12-lead, and what did it change for you?",
+  "Where would you take him, and why there?",
+  "What would you have done if his pressure dropped after the nitro?",
+];
+const REASONS = ["Clinically wrong", "Missed something", "Too harsh", "Too soft", "Not how we say it", "Other"];
+
+let tick = null, toastT = null, DICT = null, TTS = null, dictBase = "";
+S.voice = true;
+const voiceFor = (m) => m.who === "radio" ? "glassy" : /^"|^[A-Z][a-z]+: "/.test(m.text) ? "airy" : "buttery";
+function speakLines(msgs) {
+  if (!TTS || !S.voice || !msgs.length) return;
+  TTS.speak(msgs.map((m) => ({ text: m.text, voice: voiceFor(m) }))).catch(() => {});
+}
+/* Voice: the published artifact's own dictation and voice when available, else the browser's speech APIs (GitHub Pages). */
+function browserDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
+  let rec = null, on = false, stopReq = false; const h = { p: [], f: [], s: [] };
+  return {
+    active: () => on,
+    start() {
+      return new Promise((res, rej) => {
+        rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+        rec.onstart = () => { on = true; h.s.forEach((f) => f({ state: "listening" })); res(); };
+        rec.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) h.f.forEach((f) => f({ text: r[0].transcript.trim() })); else interim += r[0].transcript; } if (interim) h.p.forEach((f) => f({ text: interim })); };
+        rec.onerror = (e) => { if (!on) rej({ code: e.error === "not-allowed" ? "not_granted" : "unavailable" }); };
+        rec.onend = () => { on = false; h.s.forEach((f) => f({ state: "idle", reason: stopReq ? "stopped" : "viewer_stopped" })); stopReq = false; };
+        try { rec.start(); } catch (err) { rej({ code: "unavailable" }); }
+      });
+    },
+    stop() { stopReq = true; if (rec) rec.stop(); return Promise.resolve(); },
+    onPartial: (f) => h.p.push(f), onFinal: (f) => h.f.push(f), onState: (f) => h.s.push(f),
+  };
+}
+function browserTTS() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+  const style = { glassy: { pitch: 0.8, rate: 1.1 }, buttery: { pitch: 1, rate: 1 }, airy: { pitch: 1.25, rate: 1 } };
+  const voiceOf = (v) => { const en = speechSynthesis.getVoices().filter((x) => /^en/i.test(x.lang)); return en.length ? en[{ glassy: 0, buttery: 1, airy: 2 }[v] % en.length] : null; };
+  return {
+    speak(lines) {
+      speechSynthesis.cancel(); const arr = Array.isArray(lines) ? lines : [{ text: lines }];
+      return new Promise((res) => arr.forEach((l, i) => { const u = new SpeechSynthesisUtterance(l.text); Object.assign(u, style[l.voice] || {}); const vo = voiceOf(l.voice); if (vo) u.voice = vo; if (i === arr.length - 1) u.onend = res; speechSynthesis.speak(u); }));
+    },
+    stop() { speechSynthesis.cancel(); },
+  };
+}
+(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+  if (window.claude && window.claude.use) { try { [DICT, TTS] = await Promise.all([claude.use("dictation"), claude.use("tts")]); } catch (_) {} }
+  else { DICT = browserDictation(); TTS = browserTTS(); }
+  if (DICT) {
+    DICT.onPartial(({ text }) => { const i = $("#sayInput"); if (i) i.value = dictBase + text; });
+    DICT.onFinal(({ text }) => { dictBase += text + " "; const i = $("#sayInput"); if (i) i.value = dictBase; });
+    DICT.onState(({ state, reason }) => {
+      const was = S.listening; S.listening = state === "listening" || state === "starting";
+      if (was !== S.listening && S.tScreen === "call") {
+        const keep = ($("#sayInput") || {}).value || "";
+        render(); const i = $("#sayInput"); if (i) i.value = keep;
+        if (!S.listening && reason === "stopped" && keep.trim()) { dictBase = ""; handleSay(keep.trim()); }
+      }
+    });
+  }
+  render();
+})();
+const chest = () => S.calls.find((c) => c.id === "chest");
+
+function topbarCall() {
+  const k = S.call, left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 ? "low" : "";
+  const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
+  return {
+    back: `<button class="btn ghost topbtn" data-go="exitCall">← Scenarios</button>`,
+    center: `<div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div>`,
+    tools: `<button class="btn ghost topbtn" id="restartBtn" data-go="restart">↺ Restart</button>
+      <div class="costwrap"><button class="btn ghost topbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
+      ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div>`,
+  };
+}
+function render() {
+  const tb = { back: "", center: "", tools: "" };
+  $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
+  $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
+  $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
+  const app = $("#app");
+  if (S.view === "officer") {
+    app.className = "app";
+    app.innerHTML = officerRail() + `<div class="main">${S.oScreen === "review" && S.draft && chest().status === "review" ? reviewView() : rosterView()}</div>`;
+  } else if (S.tScreen === "call") {
+    app.className = "app full"; app.innerHTML = callView();
+  } else if (S.tScreen === "trained" || S.tScreen === "intro") {
+    app.className = "app full"; app.innerHTML = S.tScreen === "intro" ? `<div class="introwrap"><div class="center">${intro()}</div></div>` : `<div class="center">${trained()}</div>`;
+  } else if (S.tScreen === "map" || S.tScreen === "home") {
+    S.tScreen = "home"; app.className = "app full"; app.innerHTML = `<div class="main">${homeView()}</div>`; bind(); return;
+  } else {
+    app.className = "app";
+    app.innerHTML = traineeRail() + `<div class="main">${({ questions, sent, feedback })[S.tScreen]()}</div>`;
+  }
+  bind();
+}
+
+/* ---------- Trainee ---------- */
+function traineeRail() {
+  const cleared = S.calls.filter((c) => !c.practice && c.status !== "new").length, c = chest();
+  return `<aside class="rail">
+    <div><p class="eyebrow">Trainee A</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">Your calls</b></div>
+    <nav class="stack" style="gap:4px">
+      <button class="navbtn" data-go="home">Scenarios <span class="pill p-info">${cleared}/3</span></button>
+      ${c.status === "review" ? `<button class="navbtn" data-go="sent" aria-current="${S.tScreen === "sent"}">Chest pain <span class="pill p-info">Under review</span></button>` : ""}
+      ${c.status === "ready" || c.status === "released" ? `<button class="navbtn" data-go="feedback" aria-current="${S.tScreen === "feedback"}">Chest pain <span class="pill p-ok">Feedback</span></button>` : ""}
+    </nav>
+    <div class="stat"><strong>${S.streak}</strong><span class="small muted">Routine streak: calls in a row with the full routine said</span></div>
+    <div class="stat"><strong>${cleared}/3</strong><span class="small muted">Scenarios complete</span></div>
+  </aside>`;
+}
+const TILES = [
+  ["📋", "Four scenarios", "A practice run, then three calls, in order."],
+  ["🗣️", "Say it out loud", "Scene safety and PPE, every call."],
+  ["⏱️", "Beat the clock", "Questions are free. Actions cost time."],
+];
+const tiles = (list) => `<div class="tiles${list.length === 3 ? " three" : ""}">${list.map(([e, t, d]) => `<div class="tile"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}</div>`;
+function intro() {
+  const fresh = S.calls.every((c) => c.status === "new");
+  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+    ${tiles(TILES)}
+    </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">Back to your scenarios</button>`}`;
+}
+function trained() {
+  return `<p class="eyebrow">🎓 Training complete</p><h2>You know the controls.</h2>
+    ${tiles([["✅", "Routine", "Said out loud, every call."], ["⏱️", "Time", "Actions cost it. Past zero, it counts up."], ["📋", "Feedback", "Reviewed by your officer first."], ["📋", "Order", "Scenarios open one at a time."]])}
+    <div><button class="btn" data-go="home">📋 Back to your scenarios</button></div>`;
+}
+const current = () => S.calls.find((c) => c.status === "new");
+const stateOf = (c) => c.status === "new" ? (c === current() ? "current" : "locked") : c.status === "review" ? "review" : c.status === "ready" ? "ready" : c.cleared ? "cleared" : "retry";
+const STATE = { current: ["p-info", "Open now"], locked: ["p-dim", "Locked"], review: ["p-info", "Under review"], ready: ["p-ok", "Feedback ready"], cleared: ["p-ok", "Cleared"], retry: ["p-warn", "Try again"] };
+const timeTag = (c) => {
+  const used = c.id === "chest" || c.practice ? c.used : c.status !== "new" ? c.sampleUsed : null;
+  if (used == null) return `<span class="time" title="Time on the clock">⏱️ ${fmt(c.limit)}</span>`;
+  const over = used > c.limit;
+  return `<span class="time ${over ? "over" : ""}" title="Time used of the time allowed">⏱️ ${fmt(used)} <span class="muted">/ ${fmt(c.limit)}</span></span>`;
+};
+function homeView() {
+  const total = S.calls.length, done = S.calls.filter((c) => c.status !== "new").length, cur = current();
+  const bump = S.lastDone !== undefined && S.lastDone !== done; S.lastDone = done;
+  const row = (c, i) => {
+    const st = stateOf(c), complete = c.status !== "new";
+    const status = complete ? `<span class="pill ${STATE[st][0]}">${c.practice ? "Done" : STATE[st][1]}</span>` : st === "current" ? `<span class="pill p-info">Up next</span>` : `<span class="pill p-dim">🔒 Locked</span>`;
+    const action = st === "current" ? (c.id === "chest" ? `<button class="btn" data-go="startChest">▶️ Start</button>` : c.practice ? `<button class="btn" data-go="startTraining">▶️ Start</button>` : `<button class="btn ghost" data-go="simulate">Mark complete (prototype)</button>`)
+      : c.practice && complete ? `<button class="btn ghost" data-go="startTraining">Run again</button>`
+      : c.id === "chest" && (st === "ready" || st === "cleared" || st === "retry") ? `<button class="btn ghost" data-go="feedback">See feedback</button>`
+      : st === "locked" ? `<span class="small muted">Opens after scenario ${i}</span>` : "";
+    return `<li class="chk s-${st}"><span class="box" aria-hidden="true">${complete ? "✓" : i + 1}</span>${c.img ? `<img class="thumb" src="${c.img}" alt="">` : ""}
+      <div class="grow"><b>${esc(c.title)}</b><span class="small muted">${esc(c.who)}</span></div>${timeTag(c)}${status}<div class="chk-a">${action}</div></li>`;
+  };
+  return `<div><button class="linkish" data-go="intro">← Back</button></div>
+    <div class="row"><div class="grow"><p class="eyebrow">🚑 Scenario training</p><h2>Your scenarios</h2></div>
+      <div class="counter${bump ? " bump" : ""}" aria-live="polite"><b>${done}/${total}</b><span class="small muted">complete</span></div></div>
+    <div class="meterbar" aria-hidden="true"><i style="width:${(done / total) * 100}%"></i></div>
+    <ol class="checks">${S.calls.map(row).join("")}</ol>
+    ${cur ? "" : `<div class="card"><b>🎉 All scenarios done.</b><p class="small">Your training officer will send feedback on each one.</p></div>`}
+    <div class="row small"><button class="linkish" data-go="intro">❔ How it works</button></div>`;
+}
+function callView() {
+  const k = S.call, c = CALLS[k.key], left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 ? "low" : "";
+  const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || !k.did[s.need]) : null;
+  const chart = [...c.chart, ...k.chart];
+  const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
+  return `<div class="callwrap">
+    <div class="callbar">
+      <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
+      <div class="cb-r">${c.coach ? "" : `<button class="demo" style="color:#8FA0AE" data-go="skip">Demo: jump 5 min</button>`}${TTS ? `<button class="barbtn" data-go="voice" aria-pressed="${S.voice}">${S.voice ? "🔊 Voice on" : "🔇 Voice off"}</button>` : ""}<button class="barbtn" id="restartBtn" data-go="restart">↺ Restart</button>
+        <div class="costwrap"><button class="barbtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-controls="costPop">⏱️ What takes time</button>
+        ${S.showCosts ? `<div class="costpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions are free. Times are the same on every call.</p><ul class="costs">${costs}</ul></div>` : ""}</div></div>
+    </div>
+    <div class="playgrid">
+      <section class="convo" aria-label="Conversation">
+        <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
+        ${step ? `<div class="coach bottom"><b>🎓 Coach</b><span>${esc(step.text)}</span></div>` : ""}
+        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm"><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. Give your handover to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
+      </section>
+      <aside class="side">
+        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div></section>
+        <section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>
+      </aside>
+    </div></div>`;
+}
+const HANDOVER = /\b(hand ?over|handing over|handoff|hand off|transfer(ring)? (of )?care|giving report|give report)\b/i;
+const CHATTER = { training: ["The coach: \"He's tough, he'll be fine. Right?\"", "The boy nods and grits his teeth."], chest: ["Linda: \"He's never had pain like this. Is he going to be okay?\"", "He shifts on the couch and presses on his chest.", "Linda: \"Should I get his shoes?\""] };
+function handleSay(text) {
+  const k = S.call, c = CALLS[k.key], low = text.toLowerCase();
+  k.log.push({ who: "me", text }); const from = k.log.length;
+  queueMicrotask(() => speakLines(k.log.slice(from).filter((m) => m.who !== "me")));
+  if (HANDOVER.test(text)) { k.log.push({ who: "scene", text: "The nurse takes your report and the patient. Call ended." }); render(); return setTimeout(finishCall, 900); }
+  const hits = c.actions.filter((a) => !(a.cost && k.did[a.id]) && a.kw.some((w) => new RegExp(w, "i").test(low)));
+  if (!hits.length) { const list = CHATTER[k.key]; k.log.push({ who: "scene", text: list[(k.log.length >> 1) % list.length] }); return render(); }
+  let total = 0, names = [];
+  hits.forEach((a) => {
+    k.used += a.cost; total += a.cost; if (a.cost) names.push(a.label); k.did[a.id] = true;
+    if (!(a.id in k.at)) { k.at[a.id] = k.used; k.order.push(a.id); if (a.chart) k.chart.push(...(Array.isArray(a.chart[0]) ? a.chart : [a.chart])); }
+    k.log.push({ who: "scene", text: a.reply, cost: a.cost });
+  });
+  render();
+  if (total) { const f = $("#flash"); if (f) { f.textContent = costTxt(total) + " · " + names.join(", "); f.classList.remove("show"); void f.offsetWidth; f.classList.add("show"); } }
+}
+function ecg() {
+  let d = "M0 40"; for (let i = 0; i < 8; i++) { const x = i * 50; d += ` L${x + 18} 40 L${x + 21} 36 L${x + 24} 40 L${x + 27} 44 L${x + 29} 8 L${x + 31} 52 L${x + 34} 40 L${x + 40} 40 L${x + 44} 33 L${x + 48} 40 L${x + 50} 40`; }
+  return `<svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--trace)" stroke-width="1.6"/></svg>`;
+}
+function questions() {
+  const i = S.qi;
+  return `<div class="progress">${QUESTIONS.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div>
+    <p class="eyebrow">Chest pain · Question ${i + 1} of ${QUESTIONS.length}</p>
+    <h2 style="max-width:720px">${esc(QUESTIONS[i])}</h2>
+    <p class="muted small">There's no right answer to pick. Your officer reads these with your call.</p>
+    <div style="max-width:720px" class="stack"><textarea id="ans" aria-label="Your answer" placeholder="Say or type your answer">${esc(S.answers[i] || "")}</textarea>
+    <p class="err" id="ansErr" hidden>Say or type an answer first.</p>
+    <div><button class="btn" data-go="nextQ">${i < QUESTIONS.length - 1 ? "Next question" : "Send for review"}</button></div></div>`;
+}
+function sent() {
+  return `<span class="pill p-info" style="align-self:flex-start">Under review</span>
+    <h2>Chest pain is with your training officer.</h2>
+    <p>Feedback usually comes back within a day. You don't have to wait.</p>
+    <div class="row"><button class="btn" data-go="home">Back to your scenarios</button><button class="btn ghost" data-go="startChest">Try this scenario again</button></div>
+    <p class="muted small">Switch to Training officer at the top to review this call.</p>`;
+}
+function feedback() {
+  const f = S.final; chest().status = "released";
+  return `<div><p class="eyebrow">Chest pain · reviewed by your training officer</p><h2>${f.cleared ? "Call cleared." : "Not cleared yet."}</h2></div>
+    <div class="cols">
+      <div class="stack" style="gap:16px">
+        <div class="scores"><div class="score"><span class="small muted">Routine</span><strong>${f.routineN} of ${f.routine.length}</strong></div><div class="score"><span class="small muted">Clinical</span><strong>${f.clinicalN} of ${f.clinical.length}</strong></div></div>
+        ${f.critical.length ? `<div class="crit-box"><b>Critical error</b><br>${f.critical.map(esc).join("<br>")}</div>` : ""}
+        <div class="card"><h3>Your routine</h3>${f.routine.map((r) => `<div class="check"><i style="color:var(${r.ok ? "--ok" : "--crit"})">${r.ok ? "✓" : "✗"}</i>${esc(r.t)}</div>`).join("")}</div>
+        <div class="card"><h3>Clinical</h3>${f.clinical.map((r) => `<div class="check"><i style="color:var(${r.ok ? "--ok" : "--crit"})">${r.ok ? "✓" : "✗"}</i>${esc(r.t)}</div>`).join("")}</div>
+      </div>
+      <div class="stack" style="gap:16px">
+        <div class="stack"><h3>What went well</h3><ul class="list">${f.strengths.filter(Boolean).map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
+        <div class="stack"><h3>Work on next</h3><ul class="list">${f.improve.filter(Boolean).map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
+        <div class="card"><b>What was going on</b><p class="small">${esc(f.truth)}</p></div>
+        ${S.note ? `<div class="from"><p class="small muted">From your training officer</p><p>${esc(S.note)}</p></div>` : ""}
+        <div class="row"><button class="btn ghost" data-go="startChest">Try again</button><button class="btn" data-go="home">Back to your scenarios</button></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- Sample grading, standing in for the AI draft ---------- */
+function makeDraft() {
+  const k = S.call, d = k.did, at = k.at, order = k.order, before = (a, b) => order.indexOf(a) > -1 && order.indexOf(a) < order.indexOf(b);
+  const firstTx = order.findIndex((a) => ["o2", "asa", "iv", "ntg"].includes(a));
+  const askedFirst = !!d.ask && (firstTx < 0 || order.indexOf("ask") < firstTx);
+  const routine = [{ t: "Scene safety and PPE said out loud", ok: !!d.routine }, { t: "Assessed him before treating", ok: askedFirst }, { t: "Full set of vitals", ok: !!(d.monitor && d.bp) }];
+  const clinical = [
+    { t: "12-lead acquired", ok: !!d.ecg }, { t: "12-lead within 10 minutes", ok: !!d.ecg && at.ecg <= 600 }, { t: "Aspirin given", ok: !!d.asa },
+    { t: "Asked about medicines before nitro", ok: !!d.ntg && before("meds", "ntg") }, { t: "Blood pressure before nitro", ok: !!d.ntg && before("bp", "ntg") }, { t: "Moved to the truck", ok: !!d.move },
+  ];
+  const critical = [];
+  if (d.ntg && !before("meds", "ntg")) critical.push("Nitroglycerin given before asking about erectile dysfunction drugs.");
+  if (d.ntg && !before("bp", "ntg")) critical.push("Nitroglycerin given without a blood pressure first.");
+  const strengths = [], improve = [];
+  if (d.routine) strengths.push("You called scene safety and PPE before anything else."); else improve.push("Say scene safety and PPE out loud on every call. It wasn't said on this one.");
+  if (d.ecg && at.ecg <= 600) strengths.push("You got the 12-lead early and saw the ST elevation."); else if (d.ecg) improve.push("The 12-lead came late. On chest pain, get it in the first 10 minutes."); else improve.push("No 12-lead. On chest pain it's the test that decides where he goes.");
+  if (d.asa) strengths.push("Aspirin went in early.");
+  if (!askedFirst) improve.push("Treatment started before you'd asked about his pain. Assess first, then treat.");
+  if (k.used > k.limit) improve.push("You ran " + fmt(k.limit - k.used).slice(1) + " over the clock. Look at what took the time.");
+  const routineN = routine.filter((r) => r.ok).length, clinicalN = clinical.filter((r) => r.ok).length;
+  return { routine, clinical, critical, routineN, clinicalN, cleared: routineN === routine.length && !critical.length && clinicalN >= 4,
+    strengths: [strengths[0] || "You stayed with the call to the end.", strengths[1] || ""], improve: [improve[0] || "Keep the same order next time.", improve[1] || ""],
+    truth: "An inferior heart attack (STEMI). The 12-lead showed ST elevation in II, III and aVF. He needed a hospital that can open the artery, and every minute on scene counted." };
+}
+
+/* ---------- Officer ---------- */
+function officerRail() {
+  const waiting = chest().status === "review";
+  return `<aside class="rail">
+    <div><p class="eyebrow">Training officer</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">Your trainees</b></div>
+    <nav class="stack" style="gap:4px">
+      <button class="navbtn" data-go="officerHome" aria-current="${S.oScreen !== "review"}">Trainee A</button>
+      <button class="navbtn" disabled style="opacity:.6">Trainee B <span class="pill p-dim">Training</span></button>
+    </nav>
+    <div class="stack"><p class="eyebrow">To review</p>
+      ${waiting ? `<button class="navbtn" data-go="openReview" aria-current="${S.oScreen === "review"}">Trainee A · Chest pain <span class="pill p-info">Review</span></button>`
+        : `<p class="small muted">Nothing waiting.</p><button class="btn ghost" data-go="sampleRun">Fill with a sample run</button>`}
+    </div>
+  </aside>`;
+}
+function rosterView() {
+  const c = chest(), pct = Math.round((S.unedited / S.released) * 100);
+  return `<div class="row"><div class="grow"><p class="eyebrow">Trainee A</p><h2>${S.calls.filter((x) => !x.practice && x.status !== "new").length} of 3 scenarios complete</h2></div><span class="pill p-dim">1 h 12 min practice this week</span></div>
+    <div class="cols">
+      <div class="stack" style="gap:16px">
+        <div class="card"><h3>Weaknesses</h3>
+          <div class="row"><span class="grow">Assessing before treating</span><span class="pill p-ok">Improving</span></div>
+          <div class="row"><span class="grow">Scene time on cardiac calls</span><span class="pill p-warn">Still struggling</span></div>
+          <div class="row"><span class="grow">Radio report order</span><span class="pill p-dim">From your notes</span></div>
+          <button class="demo">Add a weakness</button></div>
+        <div class="ai"><span class="pill p-dim" style="align-self:flex-start">AI summary · from the calls in the table</span>
+          <p>Routine is now said on every call. Getting to the patient before treating has improved since the first call. Time on scene is still long; most of it goes to tasks done one at a time instead of handed to the partner.</p></div>
+      </div>
+      <div class="stack" style="gap:16px">
+        <div class="tablewrap"><table><thead><tr><th>Call</th><th class="n">Runs</th><th class="n">Scores</th><th class="n">Time</th></tr></thead><tbody>
+          <tr><td>Short of breath</td><td class="n">2</td><td class="n">6 → 8 of 10</td><td class="n">22:40 → 17:10</td></tr>
+          <tr><td>Lift assist</td><td class="n">1</td><td class="n">9 of 10</td><td class="n">11:05</td></tr>
+          <tr><td>Chest pain</td><td class="n">${c.status === "new" ? 0 : 1}</td><td class="n">${c.status === "ready" || c.status === "released" ? S.final.clinicalN + " of " + S.final.clinical.length : c.status === "review" ? "Under review" : "–"}</td><td class="n">${S.call && S.call.done ? fmt(S.call.used).replace("+", "") : "–"}</td></tr>
+        </tbody></table></div>
+        <div class="card"><div class="row"><b class="grow">Feedback learning</b><span class="small muted">Style guide v3</span></div>
+          <div class="meter"><i style="width:${pct}%"></i></div>
+          <p class="small muted">${S.unedited} of ${S.released} drafts released without edits. Your edits teach the next draft.</p></div>
+      </div>
+    </div>`;
+}
+function reviewView() {
+  const d = S.draft, k = S.call;
+  const orig = { s0: d.strengths[0], s1: d.strengths[1], i0: d.improve[0], i1: d.improve[1] };
+  const fld = (key, label) => {
+    const cur = S.edits[key] ?? orig[key], changed = cur.trim() !== String(orig[key]).trim();
+    return `<div class="field"><label for="f-${key}">${label}</label><textarea id="f-${key}" data-edit="${key}">${esc(cur)}</textarea>
+      ${changed ? `<div class="reasons" role="group" aria-label="Why this change">${REASONS.map((r) => `<button data-reason="${key}|${r}" aria-pressed="${S.reasons[key] === r}">${r}</button>`).join("")}</div>` : ""}</div>`;
+  };
+  return `<div class="row"><div class="grow"><p class="eyebrow">Review · Trainee A</p><h2>Chest pain</h2></div>
+      <span class="pill ${k.used > k.limit ? "p-warn" : "p-dim"}">${k.used > k.limit ? fmt(k.limit - k.used) + " over" : fmt(k.used) + " of " + fmt(k.limit)}</span>
+      <span class="pill p-dim">Routine ${d.routineN}/${d.routine.length}</span><span class="pill p-dim">Clinical ${d.clinicalN}/${d.clinical.length}</span>${d.critical.length ? `<span class="pill p-crit">Critical error</span>` : ""}</div>
+    <div class="cols">
+      <div class="stack" style="gap:16px">
+        ${d.critical.length ? `<div class="crit-box"><b>Critical error flagged</b><br>${d.critical.map(esc).join("<br>")}</div>` : ""}
+        <div class="card"><h3>What he did</h3><div class="transcript">${k.order.map((a) => `<div><span>${fmt(k.at[a])}</span>${esc(CALLS.chest.actions.find((x) => x.id === a).label)}</div>`).join("") || '<p class="small muted">No actions taken.</p>'}</div></div>
+        <div class="card"><h3>His answers</h3>${S.answers.map((a, i) => `<p class="small"><span class="muted">${esc(QUESTIONS[i])}</span><br>${esc(a)}</p>`).join("") || '<p class="small muted">Not answered yet.</p>'}</div>
+      </div>
+      <div class="stack" style="gap:14px">
+        <div class="row"><h3 class="grow">AI draft</h3><span class="pill p-dim">Edit anything</span></div>
+        ${fld("s0", "Went well")}${fld("s1", "Went well")}${fld("i0", "Work on next")}${fld("i1", "Work on next")}
+        <div class="field"><label for="note">Your note to him</label><textarea id="note" placeholder="Optional, in your own words">${esc(S.note)}</textarea></div>
+        <p class="err" id="relErr" hidden>Pick a reason for each change before releasing.</p>
+        <div><button class="btn" data-go="release">Release to Trainee A</button></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- Behaviour ---------- */
+function startCall(key) {
+  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
+  S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
+  speakLines(S.call.log);
+  tick = setInterval(() => {
+    if (!S.call || S.call.done) return; S.call.used += 1;
+    const el = $("#clock"); if (!el) return; const left = S.call.limit - S.call.used;
+    el.className = "clock " + (left < 0 ? "over" : left < 180 ? "low" : ""); el.innerHTML = `<small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}`;
+  }, 1000);
+  render();
+}
+function act(id) {
+  const k = S.call, a = CALLS[k.key].actions.find((x) => x.id === id);
+  if (a.cost && k.did[id]) return;
+  k.used += a.cost; k.did[id] = true;
+  if (!(id in k.at)) { k.at[id] = k.used; k.order.push(id); if (a.chart) k.chart.push(...(Array.isArray(a.chart[0]) ? a.chart : [a.chart])); }
+  k.log.push({ who: "me", text: a.label }, { who: "scene", text: a.reply, cost: a.cost });
+  render();
+  if (a.cost) { const f = $("#flash"); if (f) { f.textContent = costTxt(a.cost) + " · " + a.label; f.classList.remove("show"); void f.offsetWidth; f.classList.add("show"); } }
+}
+function toast(t) {
+  clearTimeout(toastT); document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el);
+  toastT = setTimeout(() => el.remove(), 1800);
+}
+function finishCall() {
+  const k = S.call; k.done = true; clearInterval(tick);
+  if (k.key === "training") { Object.assign(S.calls[0], { status: "released", cleared: true, used: k.used }); S.tScreen = "home"; return render(); }
+  S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; S.qi = 0; S.answers = [];
+  chest().used = k.used; chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "questions"; render();
+}
+function sampleRun() {
+  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [] };
+  [["routine", 15], ["ask", 60], ["monitor", 140], ["o2", 200], ["iv", 340], ["ntg", 420], ["bp", 500], ["ecg", 720], ["asa", 800], ["move", 1300]].forEach(([a, t]) => { S.call.did[a] = true; S.call.at[a] = t; S.call.order.push(a); });
+  S.answers = ["Looked like a heart attack, he was pale and sweaty with crushing pain.", "I wanted him comfortable fast so I did oxygen and the IV, then the 12-lead.", "Around 12 minutes. It showed an inferior MI so I knew he needed the cath lab.", "The closest hospital with a cath lab.", "Stop the nitro, lay him flat, fluids, and keep watching his pressure."];
+  S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; chest().status = "review";
+  S.sel = current() ? current().id : "chest";
+  S.oScreen = "review"; render();
+}
+function release() {
+  const d = S.draft, orig = { s0: d.strengths[0], s1: d.strengths[1], i0: d.improve[0], i1: d.improve[1] };
+  const changed = Object.keys(orig).filter((k) => (S.edits[k] ?? orig[k]).trim() !== String(orig[k]).trim());
+  if (changed.some((k) => !S.reasons[k])) { const e = $("#relErr"); e.hidden = false; e.scrollIntoView({ block: "center" }); return; }
+  const v = (k) => S.edits[k] ?? orig[k];
+  S.final = { ...d, strengths: [v("s0"), v("s1")], improve: [v("i0"), v("i1")] };
+  Object.assign(chest(), { status: "ready", cleared: S.final.cleared, score: S.final.clinicalN + " of " + S.final.clinical.length });
+  S.released += 1; if (!changed.length) S.unedited += 1;
+  if (S.final.routineN === S.final.routine.length) S.streak += 1; else S.streak = 0;
+  S.oScreen = "home"; render(); toast("Released to Trainee A");
+}
+
+function bind() {
+  document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => act(b.dataset.act)));
+  document.querySelectorAll("[data-pin]").forEach((b) => { const pick = () => { S.sel = b.dataset.pin; render(); }; b.onclick = pick; b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
+  document.querySelectorAll("[data-go]").forEach((b) => { b.onclick = () => go(b.dataset.go); if (b.tagName === "TR") b.onkeydown = (e) => { if (e.key === "Enter") go(b.dataset.go); }; });
+  document.querySelectorAll("[data-edit]").forEach((t) => (t.oninput = () => {
+    const key = t.dataset.edit, had = !!document.querySelector(`[data-reason^="${key}|"]`); S.edits[key] = t.value;
+    const orig = { s0: S.draft.strengths[0], s1: S.draft.strengths[1], i0: S.draft.improve[0], i1: S.draft.improve[1] }[key];
+    if (had !== (t.value.trim() !== String(orig).trim())) { const pos = t.selectionStart; render(); const n = $("#f-" + key); n.focus(); n.setSelectionRange(pos, pos); }
+  }));
+  document.querySelectorAll("[data-reason]").forEach((b) => (b.onclick = () => { const [k, r] = b.dataset.reason.split("|"); S.reasons[k] = r; const e = $("#relErr"); if (e) e.hidden = true; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+  const note = $("#note"); if (note) note.oninput = () => (S.note = note.value);
+  const ans = $("#ans"); if (ans) ans.oninput = () => { S.answers[S.qi] = ans.value; $("#ansErr").hidden = true; };
+  const mic = $("#micBtn"); if (mic) mic.onclick = () => {
+    if (DICT.active()) { DICT.stop().catch(() => {}); return; }
+    if (TTS) TTS.stop();
+    dictBase = ($("#sayInput").value || "").trim(); if (dictBase) dictBase += " ";
+    DICT.start().catch((e) => { if (e && e.code === "not_granted") { DICT = null; render(); } });
+  };
+  const f = $("#sayForm"); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $("#sayInput").value.trim(); if (!v) return; handleSay(v); const n = $("#sayInput"); if (n) n.focus(); };
+  const l = $("#log"); if (l) l.scrollTop = l.scrollHeight;
+}
+function go(where) {
+  switch (where) {
+    case "startTraining": return startCall("training");
+    case "startChest": return startCall("chest");
+    case "handover": return finishCall();
+    case "costs": S.showCosts = !S.showCosts; return render();
+    case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
+    case "exitCall": if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
+    case "restart": {
+      const b = $("#restartBtn");
+      if (!S.restartArm) { S.restartArm = true; b.textContent = "Tap again to restart"; setTimeout(() => { S.restartArm = false; const n = $("#restartBtn"); if (n) n.textContent = "↺ Restart"; }, 3000); return; }
+      S.restartArm = false; S.call.done = true; startCall(S.call.key); toast("Scenario restarted"); return;
+    }
+    case "simulate": { const c = current(); Object.assign(c, { status: "released", cleared: true, score: c.id === "sob" ? "8 of 10" : "9 of 10" }); S.sel = current() ? current().id : c.id; S.tScreen = "home"; return render(); }
+    case "skip": S.call.used += 300; toast("−5:00  demo jump"); return render();
+    case "nextQ": { const v = ($("#ans").value || "").trim(); if (!v) { $("#ansErr").hidden = false; return; } S.answers[S.qi] = v; if (S.qi < QUESTIONS.length - 1) { S.qi++; return render(); } S.tScreen = "sent"; return render(); }
+    case "openReview": S.oScreen = "review"; return render();
+    case "officerHome": S.oScreen = "home"; return render();
+    case "sampleRun": return sampleRun();
+    case "release": return release();
+    case "track": case "briefing": case "map": where = "home";
+    default: if (S.call && !S.call.done) { S.call.done = true; clearInterval(tick); } S.tScreen = where; return render();
+  }
+}
+function setTheme(t) {
+  if (t) document.documentElement.setAttribute("data-theme", t);
+  const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const b = $("#themeBtn"); b.textContent = dark ? "☀️" : "🌙"; b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode"); b.title = b.getAttribute("aria-label");
+  if (t) try { localStorage.setItem("medicsim.theme", t); } catch (_) {}
+  return dark;
+}
+$("#themeBtn").onclick = () => { const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; setTheme(dark ? "light" : "dark"); };
+try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
+setTheme();
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.showCosts) { S.showCosts = false; render(); } });
+$("#vTrainee").onclick = () => { S.view = "trainee"; render(); };
+$("#vOfficer").onclick = () => { S.view = "officer"; render(); };
+render();
+</script>
+
+</body>
+</html>
