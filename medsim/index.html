@@ -75,6 +75,7 @@ button { cursor: pointer; }
 .demobtn:hover { background: var(--accent); color: var(--accent-ink); }
 @keyframes demoglow { 0%, 100% { box-shadow: 0 0 6px 0 rgb(110 167 230 / .35), 0 0 0 0 rgb(110 167 230 / .5); } 50% { box-shadow: 0 0 20px 4px rgb(110 167 230 / .55), 0 0 0 6px rgb(110 167 230 / 0); } }
 @media (prefers-reduced-motion: reduce) { .demobtn { animation: none; } }
+a.backbtn { text-decoration: none; display: inline-block; }
 .exend { display: flex; justify-content: flex-end; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
 .donehead { display: flex; gap: 18px; align-items: flex-start; }
@@ -841,7 +842,7 @@ const TILES = [
 const tiles = (list) => `<div class="tiles${list.length === 3 ? " three" : ""}">${list.map(([e, t, d]) => `<div class="tile"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}</div>`;
 function intro() {
   const fresh = S.calls.every((c) => c.status === "new");
-  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+  return `<div><a class="btn ghost topbtn backbtn" href="#">← Back</a></div><p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(TILES)}
     </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
 }
@@ -852,7 +853,7 @@ const O_TILES = [
   ["🧠", "It learns from you", "Your approvals and ratings make the next suggestions better."],
 ];
 function oIntro() {
-  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+  return `<div><a class="btn ghost topbtn backbtn" href="#">← Back</a></div><p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(O_TILES)}
     </div><div class="cta"><button class="btn" data-oscreen="list">📋 See your trainees</button>`;
 }
