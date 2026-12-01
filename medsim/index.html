@@ -70,6 +70,11 @@ button { cursor: pointer; }
 .fbicon { width: 56px; height: 56px; flex: none; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: var(--sunk); border: 1px solid var(--line); }
 .fbmeta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .fbcta .btn { padding: 12px 18px; font-size: 15px; }
+.demobtn { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 0 14px 2px rgb(110 167 230 / .45); animation: demoglow 1.8s ease-in-out infinite; }
+.demobtn.seen { animation: none; box-shadow: none; }
+.demobtn:hover { background: var(--accent); color: var(--accent-ink); }
+@keyframes demoglow { 0%, 100% { box-shadow: 0 0 6px 0 rgb(110 167 230 / .35), 0 0 0 0 rgb(110 167 230 / .5); } 50% { box-shadow: 0 0 20px 4px rgb(110 167 230 / .55), 0 0 0 6px rgb(110 167 230 / 0); } }
+@media (prefers-reduced-motion: reduce) { .demobtn { animation: none; } }
 .exend { display: flex; justify-content: flex-end; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
 .donehead { display: flex; gap: 18px; align-items: flex-start; }
@@ -600,7 +605,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 
 <div class="wrap">
   <div class="bar topbar">
-    <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div></div>
+    <div class="bar-l"><span id="barBack"></span><div class="brand"><h1>Medic Sim</h1></div><span id="barDemo"></span></div>
     <div class="bar-c" id="barCenter"></div>
     <div class="bar-r"><span id="barTools" class="row" style="gap:8px"></span></div>
   </div>
@@ -778,8 +783,9 @@ function topbarCall() {
 function render() {
   const tb = { back: "", center: "", tools: settingsMenu() };
   $("#modal").innerHTML = S.view !== "officer" ? "" : S.o.adding ? addTraineeModal() : S.showXP ? xpModal() : "";
-  $("#tour").innerHTML = S.tour && S.view === "trainee" && S.tScreen === "call" ? tourHTML() : "";
+  $("#tour").innerHTML = S.tour && demoKey() ? tourHTML() : "";
   $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
+  const demoPage = demoKey(); if (!demoPage) S.tour = null; $("#barDemo").innerHTML = demoPage ? `<button class="demobtn${S.demoSeen && S.demoSeen[demoPage] ? " seen" : ""}" data-go="demo" aria-label="Show me how this page works">✨ Demo</button>` : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
@@ -896,7 +902,10 @@ function plethSvg() {
   return `<svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#38c6f4" stroke-width="1.6"/></svg>`;
 }
 const EXAMPLE_VITALS = { HR: "88", SpO2: "98%", BP: "124/78", Rhythm: "Sinus rhythm" };
-const tourOn = (sel) => S.tour && TOUR[S.tour.i][0] === sel;
+/* Pages with a demo: the trainee's call and the officer's Q&A. */
+const demoKey = () => S.view === "trainee" && S.tScreen === "call" && !S.example ? "call" : S.view === "officer" && S.o && S.o.screen === "review" && S.o.step <= DAY.length ? "qa" : null;
+const curTour = () => (demoKey() === "qa" ? OTOUR : TOUR);
+const tourOn = (sel) => S.tour && demoKey() === "call" && TOUR[S.tour.i][0] === sel;
 const monitorFor = (k) => (tourOn(".mon") && !k.vitals.some((x) => x.v.HR) ? vitalsCard({ vitals: [{ v: EXAMPLE_VITALS }] }, true) : vitalsCard(k));
 function vitalsCard(k, example) {
   const now = Object.assign({}, ...k.vitals.map((x) => x.v)), leads = !!now.HR, sat = !!now.SpO2;
@@ -1320,7 +1329,7 @@ const EXAMPLE_LOG = { used: 400, transStart: 340, hospAt: null, events: [
   { at: 340, kind: "phase", text: "Left scene, transport started" },
 ] };
 const TOUR = [
-  [null, "👋 Welcome to Medic Sim", "This is your practice run. Want a quick look around the call screen first? It takes about a minute."],
+  [null, "👋 Welcome to Medic Sim", "Want a quick look around the call screen? It takes about a minute."],
   ['[data-go="exitCall"]', "← Scenarios", "Leave the call and go back to your list. Leaving doesn't count the call."],
   [".clockcard .clockbox", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
   ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
@@ -1334,19 +1343,29 @@ const TOUR = [
   [".coach.bottom", "🎓 Coach", "In the practice run, tips show up here, just above where you answer. Follow them to finish the call."],
   ["#micBtn, .say", "🎙️ Speak or type", "Say what you'd say or do on scene, as you would for real. There are no buttons to pick from. At the hospital, you give your handoff report here too."],
 ];
+const OTOUR = [
+  [null, "🎙️ How a Q&A works", "After each call you talk it through with the trainee. Want a quick look around this page? It takes about a minute."],
+  ['.oqa [data-oscreen="trainee"]', "← Q&A checklist", "Back to this trainee's checklist. Your progress on this Q&A is kept."],
+  [".barpills", "📊 How the call went", "Scene and transport time against your suggested times, plus routine and clinical scores. Green is on track, yellow is off, red is well off."],
+  ["#qlog .qcard", "💬 Suggested questions", "Questions about their strategy on this call. Approve the ones you'll ask, reject the rest with a reason. Your choices train the Question AI."],
+  [".oqa form.addq", "➕ Your own question", "Add anything else you want to ask. It joins your approved list."],
+  [".oqa .reccard", "⏺️ Record the Q&A", "Tell the trainee you're recording, then talk it through. When you stop, check the transcript and send the Q&A from here."],
+  [".oqa .sidetabs", "📝 Transcript or call log", "Switch between the Q&A transcript and the trainee's call log: every step, when it happened and what it cost."],
+  [".oqa .txcard, .oqa .sidelog", "✏️ Transcript", "Fills in while you record. Fix anything it got wrong before you send."],
+];
 function tourHTML() {
-  const i = S.tour.i, [, t, d] = TOUR[i], last = i === TOUR.length - 1;
+  const T = curTour(), i = S.tour.i, [, t, d] = T[i], last = i === T.length - 1;
   if (i === 0) return `<div class="tour-hole" id="tourHole"></div><div class="tour-tip welcome" id="tourTip" role="dialog" aria-label="Welcome">
     <b>${t}</b><p>${d}</p>
     <div class="row"><button class="btn ghost slimq" data-tour="skip">Skip, I'll explore</button><span class="grow"></span><button class="btn slimq" data-tour="next">Show me around →</button></div></div>`;
-  return `<div class="tour-hole" id="tourHole"></div><div class="tour-tip" id="tourTip" role="dialog" aria-label="Tour of the call screen">
-    <span class="small muted">${i} of ${TOUR.length - 1}</span><b>${t}</b><p class="small">${d}</p>
-    <div class="row"><button class="linkish small" data-tour="skip">Skip tour</button><span class="grow"></span>${i > 1 ? `<button class="btn ghost slimq" data-tour="back">Back</button>` : ""}<button class="btn slimq" data-tour="next">${last ? "Start practicing" : "Next"}</button></div></div>`;
+  return `<div class="tour-hole" id="tourHole"></div><div class="tour-tip" id="tourTip" role="dialog" aria-label="Page tour">
+    <span class="small muted">${i} of ${T.length - 1}</span><b>${t}</b><p class="small">${d}</p>
+    <div class="row"><button class="linkish small" data-tour="skip">Skip tour</button><span class="grow"></span>${i > 1 ? `<button class="btn ghost slimq" data-tour="back">Back</button>` : ""}<button class="btn slimq" data-tour="next">${last ? (demoKey() === "qa" ? "Got it" : "Start practicing") : "Next"}</button></div></div>`;
 }
 function placeTour() {
   const hole = document.getElementById && document.getElementById("tourHole"), tip = document.getElementById && document.getElementById("tourTip");
   if (!hole || !tip || !tip.getBoundingClientRect) return;
-  const sel = TOUR[S.tour.i][0], el = sel && sel.split(",").map((q) => document.querySelector(q.trim())).find(Boolean);
+  const sel = curTour()[S.tour.i][0], el = sel && sel.split(",").map((q) => document.querySelector(q.trim())).find(Boolean);
   const W = window.innerWidth, H = window.innerHeight, tw = Math.min(320, W - 24); tip.style.width = tw + "px";
   if (!el) { Object.assign(hole.style, { display: "block", top: H / 2 + "px", left: W / 2 + "px", width: "0px", height: "0px" }); tip.style.left = (W - tw) / 2 + "px"; tip.style.top = H / 3 + "px"; return; }
   if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
@@ -1461,7 +1480,7 @@ function startCall(key) {
   S.showLog = false; S.sideTab = "patient";
   S.call = { key, limit: CALLS[key].limit, used: 0, phase: "scene", transStart: null, hospAt: null, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
-  S.tour = key === "training" ? { i: 0 } : null;
+  S.tour = null;
   speakLines(S.call.log);
   tick = setInterval(() => {
     const k = S.call; if (!k || k.done || k.phase === "hospital" || S.tour) return; k.used += 1;
@@ -1577,7 +1596,7 @@ function bind() {
   const f = $("#sayForm"); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $("#sayInput").value.trim(); if (!v) return; handleSay(v); const n = $("#sayInput"); if (n) n.focus(); };
   const l = $("#log"); if (l) { if (S.example) { l.scrollTop = S.exScroll || 0; l.onscroll = () => { S.exScroll = l.scrollTop; }; } else l.scrollTop = l.scrollHeight; }
   document.querySelectorAll("[data-tour]").forEach((b) => (b.onclick = () => {
-    const a = b.dataset.tour; if (a === "next" && S.tour.i < TOUR.length - 1) S.tour.i++; else if (a === "back") S.tour.i--; else S.tour = null; render();
+    const a = b.dataset.tour; if (a === "next" && S.tour.i < curTour().length - 1) S.tour.i++; else if (a === "back") S.tour.i--; else S.tour = null; render();
   }));
   if (S.tour) placeTour();
   const cp = document.getElementById && document.getElementById("costPop"), cb = document.getElementById && document.getElementById("costBtn");
@@ -1595,6 +1614,7 @@ function go(where) {
     case "pages": S.showPages = !S.showPages; return render();
     case "settings": S.showSettings = !S.showSettings; return render();
     case "tour": S.tour = { i: 1 }; return render();
+    case "demo": { const k = demoKey(); if (!k) return; S.demoSeen = { ...(S.demoSeen || {}), [k]: true }; S.showSettings = false; S.tour = { i: 0 }; return render(); }
     case "xpmodal": S.showXP = !S.showXP; if (S.showXP) S.showSettings = false; return render();
     case "arrive": if (S.call && S.call.phase === "transport") { arrive(S.call, true); render(); } return;
     case "example": return showExample();
