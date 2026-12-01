@@ -781,11 +781,13 @@ function topbarCall() {
   };
 }
 function render() {
+  /* First visit to a page with a walkthrough: it starts on its own. After that, the header button replays it. */
+  const firstDemo = demoKey(); if (firstDemo && !(S.demoSeen || {})[firstDemo]) { S.demoSeen = { ...(S.demoSeen || {}), [firstDemo]: true }; S.tour = { i: 0 }; }
   const tb = { back: "", center: "", tools: settingsMenu() };
   $("#modal").innerHTML = S.view !== "officer" ? "" : S.o.adding ? addTraineeModal() : S.showXP ? xpModal() : "";
   $("#tour").innerHTML = S.tour && demoKey() ? tourHTML() : "";
   $("#pop").innerHTML = S.showCosts && S.view === "trainee" && S.tScreen === "call" ? `<div class="costpop fixedpop" id="costPop" role="dialog" aria-label="What takes time"><div class="row"><h4 class="grow">⏱️ What takes time</h4><button class="linkish" data-go="costs" aria-label="Close">✕</button></div><p class="small muted">Talking and asking questions don't take time. Times are the same on every call.</p><ul class="costs">${TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("")}</ul></div>` : "";
-  const demoPage = demoKey(); if (!demoPage) S.tour = null; $("#barDemo").innerHTML = demoPage ? `<button class="demobtn${S.demoSeen && S.demoSeen[demoPage] ? " seen" : ""}" data-go="demo" aria-label="Show me how this page works">✨ Demo</button>` : "";
+  const demoPage = demoKey(); if (!demoPage) S.tour = null; $("#barDemo").innerHTML = demoPage ? `<button class="demobtn${S.demoSeen && S.demoSeen[demoPage] ? " seen" : ""}" data-go="demo" aria-label="Walk me through this page">✨ Walkthrough</button>` : "";
   $("#barBack").innerHTML = tb.back; $("#barCenter").innerHTML = tb.center; $("#barTools").innerHTML = tb.tools;
   $("#vTrainee").setAttribute("aria-pressed", S.view === "trainee");
   $("#vOfficer").setAttribute("aria-pressed", S.view === "officer");
