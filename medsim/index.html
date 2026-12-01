@@ -1461,9 +1461,9 @@ function placeTour() {
 }
 function settingsMenu() {
   const dark = isDark(), list = PAGES[S.view] || [];
-  return `<div class="costwrap" data-setwrap="1"><button class="themebtn" data-go="settings" aria-label="Settings" aria-expanded="${!!S.showSettings}" title="Settings">⚙️</button>
-    ${S.showSettings ? `<div class="costpop setpop" role="dialog" aria-label="Settings">
-      <h4>Appearance</h4><div class="seg"><button data-theme="light" aria-pressed="${!dark}">☀️ Light</button><button data-theme="dark" aria-pressed="${dark}">🌙 Dark</button></div>
+  return `<button class="themebtn" data-theme="${dark ? "light" : "dark"}" aria-label="Switch to ${dark ? "light" : "dark"} mode" title="${dark ? "Light mode" : "Dark mode"}">${dark ? "☀️" : "🌙"}</button>
+    <div class="costwrap" data-setwrap="1"><button class="themebtn" data-go="settings" aria-label="Journeys and pages" aria-expanded="${!!S.showSettings}" title="Journeys and pages">⚙️</button>
+    ${S.showSettings ? `<div class="costpop setpop" role="dialog" aria-label="Journeys and pages">
       <h4>Journey</h4><div class="seg"><a href="#trainee" aria-current="${S.view === "trainee"}">🧑‍⚕️ Trainee</a><a href="#officer" aria-current="${S.view === "officer"}">📋 Officer</a></div>
       ${list.length ? `<h4>Pages</h4><div class="setpages">${list.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div>` : ""}
       ${S.view === "officer" ? `<button class="xpbtn" data-go="xpmodal">🧠 AI learning <span>Lv ${Math.floor(S.o.xp.q / XP_LEVEL) + 1} · Lv ${Math.floor(S.o.xp.f / XP_LEVEL) + 1}</span></button>` : ""}
