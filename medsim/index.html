@@ -460,7 +460,7 @@ const S = {
   view: "trainee", tScreen: "intro", oScreen: "home", sel: "chest",
   practice: "new",
   calls: [
-    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "new", type: "Practice", limit: 600, practice: true, img: "photos/practice.svg" },
+    { id: "training", title: "Practice run", who: "Learn the controls with a coach · 15-year-old, ankle injury", status: "released", cleared: true, used: 455, type: "Practice", limit: 600, practice: true, img: "photos/practice.svg" },
     { id: "chest", title: "Chest pain", who: "58-year-old man, pressure spreading to his arm", area: "Nichols", status: "new", type: "Cardiac", limit: 1200, img: "photos/chest.jpg" },
     { id: "sob", title: "Short of breath", who: "80-year-old man, swollen legs", area: "Long Hill", status: "new", type: "Breathing", limit: 900, sampleUsed: 812, img: "photos/sob.svg" },
     { id: "fall", title: "Lift assist", who: "88-year-old woman on the floor", area: "Near Route 108", status: "new", type: "Falls", limit: 600, sampleUsed: 545, img: "photos/fall.svg" },
@@ -643,7 +643,7 @@ function intro() {
   const fresh = S.calls.every((c) => c.status === "new");
   return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(TILES)}
-    </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">Back to your scenarios</button>`}`;
+    </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
 }
 function trained() {
   return `<p class="eyebrow">🎓 Training complete</p><h2>You know the controls.</h2>
