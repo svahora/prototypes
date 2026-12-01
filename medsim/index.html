@@ -78,6 +78,13 @@ button { cursor: pointer; }
 @keyframes demoglow { 0%, 100% { box-shadow: 0 0 6px 0 rgb(110 167 230 / .35), 0 0 0 0 rgb(110 167 230 / .5); } 50% { box-shadow: 0 0 20px 4px rgb(110 167 230 / .55), 0 0 0 6px rgb(110 167 230 / 0); } }
 @media (prefers-reduced-motion: reduce) { .demobtn { animation: none; } }
 a.backbtn { text-decoration: none; display: inline-block; }
+.lefttabs { margin: 14px 18px 0; background: var(--surface); flex: none; }
+.lefttabs [aria-pressed="true"] { background: var(--sunk); }
+.msg .mt { display: block; font: 600 11px var(--mono); opacity: .8; margin-bottom: 2px; }
+.phasediv { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 600 12px var(--mono); }
+.phasediv::before, .phasediv::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+.replaychart { flex: none; }
+.replaychart summary { cursor: pointer; font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .exend { display: flex; justify-content: flex-end; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
 .donehead { display: flex; gap: 18px; align-items: flex-start; }
@@ -800,7 +807,7 @@ function render() {
   }
   if (S.view === "officer") {
     /* Officer pages scroll inside the frame, like the trainee call. Keep the scroll spot on re-render of the same page. */
-    const key = S.o.screen + ":" + S.o.step, old = $("#app [data-keepscroll]"), keep = old && app.dataset.okey === key ? old.scrollTop : 0;
+    const key = S.o.screen + ":" + S.o.step + ":" + (S.o.left || "qs"), old = $("#app [data-keepscroll]"), keep = old && app.dataset.okey === key ? old.scrollTop : 0;
     if (S.o.screen === "intro") { app.className = "app full"; app.innerHTML = `<div class="introwrap"><div class="center">${oIntro()}</div></div>`; bind(); bindOfficer(); return; }
     const qa = S.o.screen === "review" && S.o.step <= DAY.length;
     app.className = qa ? "app full" : "app full inscroll"; app.dataset.okey = key;
@@ -1165,6 +1172,51 @@ const DAY_LOGS = {
     logEv(60, "act", "Focused exam: hips, head and neck", 60), logEv(130, "say", "Did you hit your head?"), logEv(200, "act", "Monitor and pulse ox", 60), logEv(270, "act", "Blood pressure, lying down", 60),
     logEv(320, "act", "Stretcher to the truck", 120), logEv(440, "phase", "Left scene, transport started"), logEv(810, "phase", "Arrived at the hospital"), logEv(830, "handover", "Handover given, call ended")] },
 };
+/* The whole call as the trainee ran it: dispatch, conversation with times and time costs, and the chart.
+   Lines: [seconds, what they said or did, what happened, time cost]. A line with no "said" is a phase change. */
+const DAY_CALLS = {
+  chest: {
+    dispatch: "Medic 4, Priority 1. 58-year-old man with chest pain. Conscious and breathing.",
+    arrival: "His wife, Linda, meets you at the door. He's sitting on the couch, pale and sweaty, a hand on his chest.",
+    chart: [["Patient", "58, male"], ["Complaint", "Crushing chest pain to left arm and jaw, 25 min"], ["Meds", "Lisinopril, atorvastatin. NKDA"], ["HR", "104, then 96"], ["SpO2", "93% room air"], ["BP", "148/92, then 132/84"], ["12-lead", "ST elevation II, III, aVF"], ["Given", "Aspirin, nitroglycerin"], ["IV", "Left forearm"]],
+    lines: [[15, "Scene safe, gloves on.", "Nothing unsafe in the house. One patient."], [40, "Tell me about the pain.", "\"Crushing, right here. It goes into my left arm and jaw. Started about 25 minutes ago mowing the lawn.\""],
+      [70, "Any allergies or medicines? Any erectile dysfunction drugs?", "\"No allergies. Lisinopril, atorvastatin.\" No erectile dysfunction drugs."], [95, "Monitor and pulse ox on.", "Sinus tachycardia, 104. SpO2 93% on room air.", 60],
+      [155, "Getting a blood pressure.", "148 over 92.", 60], [285, "Running a 12-lead.", "The 12-lead prints. ST elevation in II, III and aVF.", 180], [300, "Aspirin to chew.", "He chews the aspirin.", 60],
+      [340, "Let's get him on the stretcher.", "He's on the stretcher and loaded.", 120], [400, null, "Left scene. Transport to the hospital with the cath lab."],
+      [520, "Nitro under the tongue.", "Pain goes from 8 to 5. BP 132 over 84.", 60], [640, "Starting an IV in the left arm.", "IV in, left forearm, flushes well.", 120], [1300, null, "Arrived at the hospital."],
+      [1330, "Handing over: 58-year-old man, crushing chest pain for 25 minutes, inferior STEMI on the 12-lead. Aspirin and one nitro given, pain 8 to 5, BP 132 over 84, IV in the left arm.", "The nurse takes your report and the patient. Call ended."]],
+  },
+  sob: {
+    dispatch: "Medic 4, Priority 2. 80-year-old man, short of breath. Conscious and breathing.",
+    arrival: "His wife lets you in. He's in a recliner, leaning forward, breathing fast. His ankles are swollen.",
+    chart: [["Patient", "80, male"], ["Complaint", "Short of breath, worse over 2 days"], ["History", "Heart failure. Out of furosemide a week"], ["HR", "102"], ["SpO2", "88% room air, 92% on non-rebreather"], ["BP", "176/98"], ["Glucose", "142"], ["Lungs", "Crackles at both bases"]],
+    lines: [[20, "Scene safe, gloves on.", "One patient. The house is safe."], [45, "Let's sit you up, sir.", "He's sitting upright. He says it's a little easier."],
+      [60, "Monitor and pulse ox.", "Sinus rhythm, 102. SpO2 88% on room air.", 60], [130, "Blood pressure.", "176 over 98.", 60], [200, "Checking his sugar.", "Glucose 142.", 60],
+      [270, "When did the breathing get worse? Any heart problems?", "\"Two days. I've got a weak heart, the doctor says.\""], [330, "What medicines do you take?", "\"Furosemide, but I ran out last week.\""],
+      [400, "Have you been sleeping in the chair?", "His wife: \"Every night this week.\""], [460, "Oxygen by non-rebreather.", "SpO2 climbs to 92%.", 30], [485, "Stretcher, let's go.", "He's on the stretcher and loaded.", 120],
+      [545, null, "Left scene. Transport to the hospital."], [640, "Listening to his lungs.", "Crackles at both bases.", 60], [1265, null, "Arrived at the hospital."],
+      [1290, "Handing over: 80-year-old man, short of breath for 2 days, history of heart failure, out of his water pill. Sats 88 up to 92 on a non-rebreather, crackles at both bases, BP 176 over 98.", "The nurse takes your report and the patient. Call ended."]],
+  },
+  fall: {
+    dispatch: "Medic 4, Priority 3. 88-year-old woman, fall at home. Conscious.",
+    arrival: "Her neighbor lets you in. She's on the bedroom floor beside the bed, alert and embarrassed.",
+    chart: [["Patient", "88, female"], ["Complaint", "Fall at home, left hip sore"], ["Exam", "No shortening or rotation. No neck pain"], ["HR", "78"], ["SpO2", "96% room air"], ["BP", "128/74 lying down"]],
+    lines: [[15, "Scene safe, gloves on.", "One patient. No hazards."], [35, "Are you hurt anywhere?", "\"Just my pride. My hip's a little sore.\""],
+      [60, "Checking her hips, head and neck.", "No shortening or rotation. Mild tenderness on the left hip. No neck pain.", 60], [130, "Did you hit your head?", "\"No, I sat down hard.\""],
+      [200, "Monitor and pulse ox.", "Sinus rhythm, 78. SpO2 96%.", 60], [270, "Blood pressure, lying down.", "128 over 74.", 60], [320, "Let's get her on the stretcher.", "She's on the stretcher.", 120],
+      [440, null, "Left scene. Transport to the hospital."], [810, null, "Arrived at the hospital."],
+      [830, "Handing over: 88-year-old woman, fall at home, sore left hip, no head strike. Vitals stable, BP 128 over 74 lying.", "The nurse takes your report and the patient. Call ended."]],
+  },
+};
+function callReplay(d) {
+  const c = DAY_CALLS[d.id];
+  return `<details class="sidecard replaychart" open><summary>📋 Chart</summary><div class="chartrows">${c.chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></details>
+    <div class="msg radio"><span class="from">📻 Station · Dispatch</span>${esc(c.dispatch)}</div>
+    <figure class="scene"><img src="${d.img}" alt=""><figcaption>On scene</figcaption></figure>
+    <div class="msg scene">${esc(c.arrival)}</div>
+    ${c.lines.map(([at, said, then, cost]) => said == null ? `<div class="phasediv"><span>🚑 ${esc(then)} · ${fmt(at)}</span></div>`
+      : `<div class="msg me"><span class="mt">${fmt(at)}</span>${esc(said)}</div><div class="msg scene">${esc(then)}${cost ? `<span class="cost">${costTxt(cost)}</span>` : ""}</div>`).join("")}`;
+}
 const QREASONS = ["Not relevant", "Already clear from the call", "Leading", "Clinically off", "Too long", "Other"];
 const FREASONS = ["Inaccurate", "Missed something", "Too harsh", "Too soft", "Not actionable", "Other"];
 S.o = { qrn: {}, ver: {}, rev: {}, basis: null, qaAdded: [], screen: "intro", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
@@ -1261,11 +1313,12 @@ function oRound(d) {
       <div class="cb-r barpills">${timePills(d)}${scorePills(d)}</div>
     </div>
     <div class="playgrid">
-      <section class="convo" aria-label="Suggested questions">
+      <section class="convo" aria-label="${S.o.left === "call" ? "The call" : "Suggested questions"}">
+        <div class="seg lefttabs" role="group" aria-label="Show"><button data-oleft="qs" aria-pressed="${S.o.left !== "call"}">💬 Questions · ${qs.length} approved</button><button data-oleft="call" aria-pressed="${S.o.left === "call"}">📞 The call</button></div>
         <div class="log" id="qlog" data-keepscroll="1">
-          <div><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about their strategy on this call. ${qs.length} approved. Your choices train the Question AI.</p></div>
+          ${S.o.left === "call" ? callReplay(d) : `<div><h3>Suggested questions</h3><p class="small muted">Approve the ones you'll ask about their strategy on this call. Your choices train the Question AI.</p></div>
           ${d.qs.map(card).join("")}
-          ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}
+          ${(S.o.custom[d.id] || []).map((t) => `<div class="qcard ok"><p class="grow">${esc(t)}</p><span class="pill p-ok">Yours</span></div>`).join("")}`}
         </div>
         <form class="say addq" data-round="${d.id}"><input placeholder="Add your own question" autocomplete="off" aria-label="Your question"><button class="btn" type="submit">Add</button></form>
       </section>
@@ -1365,6 +1418,7 @@ const OTOUR = [
   [null, "🎙️ How a Q&A works", "After each call you talk it through with the trainee. Want a quick look around this page? It takes about a minute."],
   ['.oqa [data-oscreen="trainee"]', "← Q&A checklist", "Back to this trainee's checklist. Your progress on this Q&A is kept."],
   [".barpills", "📊 How the call went", "Scene and transport time against your suggested times, plus routine and clinical scores. Green is on track, yellow is off, red is well off."],
+  [".oqa .lefttabs", "📞 The call", "Switch to read the whole call the trainee ran: dispatch, everything they said and did with the time and time cost, and the chart."],
   ["#qlog .qcard", "💬 Suggested questions", "Questions about their strategy on this call. Approve the ones you'll ask, reject the rest with a reason. Your choices train the Question AI."],
   [".oqa form.addq", "➕ Your own question", "Add anything else you want to ask. It joins your approved list."],
   [".oqa .reccard", "⏺️ Record the Q&A", "Tell the trainee you're recording, then talk it through. When you stop, check the transcript and send the Q&A from here."],
@@ -1467,8 +1521,9 @@ function bindOfficer() {
   document.querySelectorAll("[data-qrn]").forEach((i) => { i.oninput = () => { S.o.qrn[i.dataset.qrn] = i.value; }; i.onchange = () => { if (i.value.trim()) addXP("q", 5, "qrn:" + i.dataset.qrn); }; });
   const qn = document.querySelector("[data-qrn]"); if (qn && !qn.value && document.activeElement !== qn) qn.focus();
   document.querySelectorAll("[data-oscreen]").forEach((b) => (b.onclick = () => { S.o.screen = b.dataset.oscreen; render(); }));
-  document.querySelectorAll("form.addq").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return; (S.o.custom[f.dataset.round] = S.o.custom[f.dataset.round] || []).push(v); render(); addXP("q", 15); }));
+  document.querySelectorAll("form.addq").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return; (S.o.custom[f.dataset.round] = S.o.custom[f.dataset.round] || []).push(v); S.o.left = "qs"; render(); addXP("q", 15); }));
   document.querySelectorAll("[data-asked]").forEach((c) => (c.onchange = () => { S.o.asked[c.dataset.asked] = c.checked; }));
+  document.querySelectorAll("[data-oleft]").forEach((b) => (b.onclick = () => { S.o.left = b.dataset.oleft; render(); }));
   document.querySelectorAll("[data-oside]").forEach((b) => (b.onclick = () => { S.o.side = b.dataset.oside; render(); }));
   const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = () => toggleRec(rb.dataset.rec);
   const qt = document.querySelector("[data-qa]"); if (qt) qt.oninput = () => { const r = recOf(qt.dataset.qa); r.text = qt.value; const fb = document.querySelector("[data-ofinish]"); if (fb) fb.disabled = !qt.value.trim() || r.state === "rec"; };
