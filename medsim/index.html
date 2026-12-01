@@ -831,12 +831,15 @@ function plethSvg() {
   let d = "M0 30"; for (let i = 0; i < 8; i++) { const x = i * 50; d += ` C${x + 8} 30 ${x + 12} 6 ${x + 20} 8 S${x + 30} 26 ${x + 34} 22 S${x + 44} 30 ${x + 50} 30`; }
   return `<svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#38c6f4" stroke-width="1.6"/></svg>`;
 }
-function vitalsCard(k) {
+const EXAMPLE_VITALS = { HR: "88", SpO2: "98%", BP: "124/78", Rhythm: "Sinus rhythm" };
+const tourOn = (sel) => S.tour && TOUR[S.tour.i][0] === sel;
+const monitorFor = (k) => (tourOn(".mon") && !k.vitals.some((x) => x.v.HR) ? vitalsCard({ vitals: [{ v: EXAMPLE_VITALS }] }, true) : vitalsCard(k));
+function vitalsCard(k, example) {
   const now = Object.assign({}, ...k.vitals.map((x) => x.v)), leads = !!now.HR, sat = !!now.SpO2;
   if (!leads) return "";
   const p = (cls, lab, val, unit) => `<div class="mp ${cls}${val ? "" : " off"}"><span>${lab}</span><b>${val || "--"}</b><small>${unit}</small></div>`;
   return `<section class="mon" aria-label="Monitor">
-    <div class="mon-top"><span>${leads ? "● Monitor" : "○ Monitor not attached"}</span><span>${leads ? esc(now.Rhythm || "") : ""}</span></div>
+    <div class="mon-top"><span>${example ? "● Monitor · example" : leads ? "● Monitor" : "○ Monitor not attached"}</span><span>${leads ? esc(now.Rhythm || "") : ""}</span></div>
     <div class="mon-wave ${leads ? "on" : ""}">${leads ? ecg() : `<span class="flat"></span>`}</div>
     <div class="mon-wave pleth ${sat ? "on" : ""}">${sat ? plethSvg() : `<span class="flat"></span>`}</div>
     <div class="mon-params">${p("hr", "HR", now.HR, "bpm")}${p("spo2", "SpO2", sat ? now.SpO2.replace("%", "") : "", "%")}${p("bp", "NIBP", now.BP, "mmHg")}${p("co2", "EtCO2", "", "mmHg")}</div>
@@ -895,7 +898,7 @@ function callView() {
         ${S.example || k.done ? "" : `<section class="sidecard clockcard">
           <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<div class="clockact"><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>
             <div class="iconrow">${TTS ? `<button class="iconbtn" data-go="voice" aria-pressed="${S.voice}" aria-label="${S.voice ? "Voice on, turn off" : "Voice off, turn on"}" title="${S.voice ? "Voice on" : "Voice off"}">${S.voice ? "🔊" : "🔇"}</button>` : ""}<button class="iconbtn" id="costBtn" data-go="costs" aria-expanded="${!!S.showCosts}" aria-label="What takes time" title="What takes time">⏱️</button></div></div>`}</div></section>`}
-        ${vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
+        ${monitorFor(k) + `<section class="sidecard chartcard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
     </div></div>`;
 }
@@ -1186,15 +1189,17 @@ function xpModal() {
 }
 /* Practice-run tour: spotlights each part of the call screen in turn. */
 const TOUR = [
-  [".log .msg.radio", "📻 Dispatch", "Every call starts with dispatch from the station. Everything that happens on the call shows up here in the conversation."],
-  ["#micBtn, .say", "🎙️ Speak or type", "Say what you'd say or do on scene, as you would for real. There are no buttons to pick from. At the hospital, you give your handoff report here too."],
-  [".clockcard", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
-  ["#costBtn", "What takes time", "Each action has a set time cost, the same on every call. Tap here to see the list."],
-  ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
-  [".side .sidecard:last-child", "📋 Chart", "Fills in as you learn things. When you attach the monitor, it appears just above."],
-  ['[data-go="log"]', "📝 Call log", "Everything you've said and done, with the time it happened and what it cost."],
   ['[data-go="exitCall"]', "← Scenarios", "Leave the call and go back to your list. Leaving doesn't count the call."],
+  ['[data-go="log"]', "📝 Call log", "Everything you've said and done, with the time it happened and what it cost."],
+  [".log .msg.radio", "📻 Dispatch", "Every call starts with dispatch from the station. Everything that happens on the call shows up here in the conversation."],
+  [".clockcard .clockbox", "⏱️ The clock", "On scene it counts up. Once the patient is loaded, it counts down to the hospital. Talking doesn't take time; actions do."],
+  ["#restartBtn", "↺ Restart", "Start the call over from dispatch. Tap it twice so you don't restart by accident."],
+  ['[data-go="voice"]', "🔊 Voice", "Reads the call out loud: dispatch, what's happening on scene, and what the patient and bystanders say. Tap to turn it off or back on."],
+  ["#costBtn", "⏱️ What takes time", "Each action has a set time cost, the same on every call. Tap here to see the list."],
+  [".mon", "🩺 Monitor", "Appears once you attach the monitor and pulse ox: heart rhythm, heart rate, oxygen, blood pressure and CO2, with live traces. This is an example; on a call it shows your patient's numbers."],
+  [".side .chartcard", "📋 Chart", "Fills in as you learn things: the complaint, the history, vitals and what you've given."],
   [".coach.bottom", "🎓 Coach", "In the practice run, tips show up here, just above where you answer. Follow them to finish the call."],
+  ["#micBtn, .say", "🎙️ Speak or type", "Say what you'd say or do on scene, as you would for real. There are no buttons to pick from. At the hospital, you give your handoff report here too."],
 ];
 function tourHTML() {
   const i = S.tour.i, [, t, d] = TOUR[i], last = i === TOUR.length - 1;
