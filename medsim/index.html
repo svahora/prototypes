@@ -1729,10 +1729,12 @@ function go(where) {
 }
 function isDark() { const a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
 function setTheme(t) {
-  if (t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("medicsim.theme", t); } catch (_) {} }
+  if (t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("medicsim.theme.v2", t); } catch (_) {} }
   return isDark();
 }
-try { const saved = localStorage.getItem("medicsim.theme"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
+/* Light by default; a viewer's own choice is remembered. */
+document.documentElement.setAttribute("data-theme", "light");
+try { const saved = localStorage.getItem("medicsim.theme.v2"); if (saved) document.documentElement.setAttribute("data-theme", saved); } catch (_) {}
 setTheme();
 document.addEventListener("click", (e) => {
   if (S.showCosts && !(e.target.closest && (e.target.closest("#costPop") || e.target.closest("#costBtn")))) { S.showCosts = false; render(); return; }
