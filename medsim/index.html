@@ -391,6 +391,16 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .ev .c { font: 600 12px var(--mono); color: var(--warn); white-space: nowrap; }
 .ev-say .x { color: var(--muted); }
 .ev-act .x { font-weight: 600; }
+.vgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.vgrid div { background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+.vgrid span { display: block; font-size: 11px; color: var(--muted); }
+.vgrid b { font: 700 15px var(--mono); font-variant-numeric: tabular-nums; }
+.vgrid .off b { color: var(--muted); }
+.vhist { list-style: none; margin: 0; padding: 0; font-size: 12px; display: flex; flex-direction: column; gap: 3px; max-height: 110px; overflow-y: auto; }
+.vhist .t { font: 600 11px var(--mono); color: var(--muted); margin-right: 8px; }
+.clockcard .clock .of { font-size: 16px; color: var(--muted); }
+.exfoot { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 0 18px 14px; padding: 12px 14px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); font-size: 14px; flex-wrap: wrap; }
+.log > * { flex-shrink: 0; }
 </style>
 
 <div class="wrap">
@@ -457,15 +467,15 @@ const CALLS = {
     chart: [["Patient", "58, male"], ["Complaint", "Chest pain"]],
     actions: [
       { id: "routine", label: "Scene safe, PPE on", cost: 0, kw: ["scene", "safe", "ppe", "gloves"], reply: "Nothing unsafe in the house. One patient." },
-      { id: "ask", label: "Ask about the pain", cost: 0, kw: ["pain", "hurt", "describe", "when did", "feel like"], reply: "\"Crushing, right here. It goes into my left arm and jaw. Started about 25 minutes ago mowing the lawn.\"", chart: ["Pain", "Crushing, to left arm and jaw, 25 min"] },
+      { id: "ask", label: "Ask about the pain", cost: 0, vitals: { Pain: "8/10" }, kw: ["pain", "hurt", "describe", "when did", "feel like"], reply: "\"Crushing, right here. It goes into my left arm and jaw. Started about 25 minutes ago mowing the lawn.\"", chart: ["Pain", "Crushing, to left arm and jaw, 25 min"] },
       { id: "meds", label: "Medicines and allergies", cost: 0, kw: ["medic", "allerg", "pills", "prescri", "take any"], reply: "\"No allergies. Lisinopril, atorvastatin. I've got nitro tablets in the kitchen, haven't taken any.\" No erectile dysfunction drugs.", chart: ["Meds", "Lisinopril, atorvastatin, own nitro. NKDA"] },
-      { id: "monitor", t: "monitor", label: "Monitor and pulse oximeter", cost: 60, kw: ["monitor", "pulse ox", "spo2", "sat", "heart rate", "leads on"], chart: [["HR", "104, sinus tachycardia"], ["SpO2", "93% room air"]], reply: "Sinus tachycardia, 104. SpO2 93% on room air." },
-      { id: "bp", t: "bp", label: "Blood pressure", cost: 60, kw: ["blood pressure", "\\bbp\\b", "\\bnibp\\b"], chart: ["BP", "148/92"], reply: "148 over 92." },
+      { id: "monitor", t: "monitor", label: "Monitor and pulse oximeter", cost: 60, vitals: { HR: "104", SpO2: "93%", Rhythm: "Sinus tach" }, kw: ["monitor", "pulse ox", "spo2", "sat", "heart rate", "leads on"], chart: [["HR", "104, sinus tachycardia"], ["SpO2", "93% room air"]], reply: "Sinus tachycardia, 104. SpO2 93% on room air." },
+      { id: "bp", t: "bp", label: "Blood pressure", cost: 60, vitals: { BP: "148/92" }, kw: ["blood pressure", "\\bbp\\b", "\\bnibp\\b"], chart: ["BP", "148/92"], reply: "148 over 92." },
       { id: "ecg", t: "ecg", label: "12-lead", cost: 180, kw: ["12", "twelve", "ekg", "ecg"], reply: "The 12-lead prints. ST elevation in II, III and aVF.", chart: ["12-lead", "ST elevation II, III, aVF"] },
-      { id: "o2", t: "oxygen", label: "Oxygen", cost: 30, kw: ["oxygen", "\\bo2\\b", "cannula"], chart: ["Oxygen", "Nasal cannula, SpO2 97%"], reply: "Within a couple of minutes his SpO2 reads 97%." },
+      { id: "o2", t: "oxygen", label: "Oxygen", cost: 30, vitals: { SpO2: "97%" }, kw: ["oxygen", "\\bo2\\b", "cannula"], chart: ["Oxygen", "Nasal cannula, SpO2 97%"], reply: "Within a couple of minutes his SpO2 reads 97%." },
       { id: "asa", t: "med", label: "Aspirin", cost: 60, kw: ["aspirin", "\\basa\\b"], chart: ["Given", "Aspirin"], reply: "He chews the aspirin." },
       { id: "iv", t: "iv", label: "Start an IV", cost: 120, kw: ["\\biv\\b", "line in", "access"], chart: ["IV", "Left forearm"], reply: "IV in, left forearm, flushes well." },
-      { id: "ntg", t: "med", label: "Nitroglycerin", cost: 60, kw: ["nitro", "\\bntg\\b"], chart: ["Given", "Nitroglycerin, pain 8 to 5, BP 132/84"], reply: "Pain goes from 8 to 5. BP 132 over 84." },
+      { id: "ntg", t: "med", label: "Nitroglycerin", cost: 60, vitals: { HR: "96", BP: "132/84", Pain: "5/10" }, kw: ["nitro", "\\bntg\\b"], chart: ["Given", "Nitroglycerin, pain 8 to 5, BP 132/84"], reply: "Pain goes from 8 to 5. BP 132 over 84." },
       { id: "move", t: "stretcher", label: "Stretcher to the truck", cost: 120, kw: ["stretcher", "load", "truck", "carry", "move him"], reply: "He's on the stretcher and loaded." },
     ],
   },
@@ -619,6 +629,21 @@ const timeTag = (c) => {
   const over = used > c.limit;
   return `<span class="time ${over ? "over" : ""}" title="Time used of the time allowed">⏱️ ${fmt(used)} <span class="muted">/ ${fmt(c.limit)}</span></span>`;
 };
+const EXAMPLE = [
+  [20, "Scene safe, gloves on. One patient."], [35, "Sir, I'm with the ambulance. Tell me about the pain."], [25, "Any allergies or medications? Any erectile dysfunction medicine?"],
+  [15, "Putting him on the monitor and pulse ox."], [10, "Getting a blood pressure."], [15, "Running a 12 lead."], [20, "Oxygen by nasal cannula."],
+  [15, "Giving him aspirin to chew."], [40, "Nitro under the tongue."], [50, "Starting an IV in his left arm."], [30, "Get the stretcher, let's load him."],
+];
+function showExample() {
+  const was = S.voice; S.voice = false; S.example = true; clearInterval(tick);
+  startCall("chest"); clearInterval(tick); S.call.used = 0;
+  EXAMPLE.forEach(([gap, text]) => { S.call.used += gap; handleSay(text); });
+  const k = S.call; k.used += 120;
+  const ho = "Handing over: 58-year-old man, crushing chest pain for 25 minutes, inferior STEMI on the 12-lead. Aspirin and one nitro given, pain down from 8 to 5, BP 132 over 84, IV in the left arm.";
+  k.log.push({ who: "me", text: ho }, { who: "scene", text: "The nurse takes your report and the patient. Call ended." });
+  k.events.push({ at: k.used, kind: "say", text: ho }, { at: k.used, kind: "handover", text: "Handover given, call ended" });
+  k.done = true; S.voice = was; clearInterval(tick); render();
+}
 function homeView() {
   const total = S.calls.length, done = S.calls.filter((c) => c.status !== "new").length, cur = current();
   const bump = S.lastDone !== undefined && S.lastDone !== done; S.lastDone = done;
@@ -638,7 +663,13 @@ function homeView() {
     <div class="meterbar" aria-hidden="true"><i style="width:${(done / total) * 100}%"></i></div>
     <ol class="checks">${S.calls.map(row).join("")}</ol>
     ${cur ? "" : `<div class="card"><b>🎉 All scenarios done.</b><p class="small">Your training officer will send feedback on each one.</p></div>`}
-    <div class="row small"><button class="linkish" data-go="intro">❔ How it works</button></div>`;
+    <div class="row small"><button class="linkish" data-go="example">👀 See a completed example call</button><button class="linkish" data-go="intro">❔ How it works</button></div>`;
+}
+function vitalsCard(k) {
+  const now = Object.assign({}, ...k.vitals.map((x) => x.v)), keys = ["HR", "SpO2", "BP", "Pain"];
+  return `<section class="sidecard"><h4>📈 Vitals</h4>
+    <div class="vgrid">${keys.map((x) => `<div class="${now[x] ? "" : "off"}"><span>${x}</span><b>${now[x] || "--"}</b></div>`).join("")}</div>
+    ${k.vitals.length ? `<ol class="vhist">${k.vitals.slice().reverse().map((x) => `<li><span class="t">${fmt(x.at)}</span>${Object.entries(x.v).map(([a, b]) => `${a} ${esc(b)}`).join(" · ")}</li>`).join("")}</ol>` : `<p class="small muted">Nothing measured yet.</p>`}</section>`;
 }
 function logCard(k) {
   const acts = k.events.filter((e) => e.kind === "act"), spent = acts.reduce((n, e) => n + e.cost, 0);
@@ -649,7 +680,7 @@ function logCard(k) {
     <ol class="evs">${rows}</ol></section>`;
 }
 function callView() {
-  const k = S.call, c = CALLS[k.key], left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 ? "low" : "";
+  const k = S.call, c = CALLS[k.key], left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 && !S.example ? "low" : "";
   const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || !k.did[s.need]) : null;
   const chart = [...c.chart, ...k.chart];
   const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
@@ -662,12 +693,13 @@ function callView() {
     <div class="playgrid">
       <section class="convo" aria-label="Conversation">
         <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
-        ${step ? `<div class="coach bottom"><b>🎓 Coach</b><span>${esc(step.text)}</span></div>` : ""}
-        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm"><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. Give your handover to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
+        ${step && !S.example ? `<div class="coach bottom"><b>🎓 Coach</b><span>${esc(step.text)}</span></div>` : ""}
+        ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Open the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
+        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. Give your handover to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
-        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button></section>
-        ${S.showLog ? logCard(k) : `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
+        <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock">${S.example ? `<small>Call complete · time used</small>${fmt(k.used)}<span class="of"> / ${fmt(k.limit)}</span>` : `<small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}`}</div><div class="flash" id="flash" aria-live="polite"></div>${c.coach || S.example ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</section>
+        ${S.showLog ? logCard(k) : vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
         <button class="btn ${S.showLog ? "" : "ghost"} wide logbtn" data-go="log" aria-expanded="${!!S.showLog}">${S.showLog ? "📋 Back to chart" : `📝 Call log · ${k.events.length}`}</button>
       </aside>
     </div></div>`;
@@ -686,6 +718,7 @@ function handleSay(text) {
   hits.forEach((a) => {
     k.events.push({ at: k.used, kind: "act", text: a.label, cost: a.cost });
     k.used += a.cost; total += a.cost; if (a.cost) names.push(a.label); k.did[a.id] = true;
+    if (a.vitals) k.vitals.push({ at: k.used, v: a.vitals });
     if (!(a.id in k.at)) { k.at[a.id] = k.used; k.order.push(a.id); if (a.chart) k.chart.push(...(Array.isArray(a.chart[0]) ? a.chart : [a.chart])); }
     k.log.push({ who: "scene", text: a.reply, cost: a.cost });
   });
@@ -828,7 +861,7 @@ function reviewView() {
 /* ---------- Behaviour ---------- */
 function startCall(key) {
   S.showLog = false;
-  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
+  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], vitals: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
   speakLines(S.call.log);
   tick = setInterval(() => {
@@ -859,7 +892,7 @@ function finishCall() {
   chest().used = k.used; chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "questions"; render();
 }
 function sampleRun() {
-  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [] };
+  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [], vitals: [] };
   [["routine", 15], ["ask", 60], ["monitor", 140], ["o2", 200], ["iv", 340], ["ntg", 420], ["bp", 500], ["ecg", 720], ["asa", 800], ["move", 1300]].forEach(([a, t]) => { S.call.did[a] = true; S.call.at[a] = t; S.call.order.push(a); });
   S.answers = ["Looked like a heart attack, he was pale and sweaty with crushing pain.", "I wanted him comfortable fast so I did oxygen and the IV, then the 12-lead.", "Around 12 minutes. It showed an inferior MI so I knew he needed the cath lab.", "The closest hospital with a cath lab.", "Stop the nitro, lay him flat, fluids, and keep watching his pressure."];
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; chest().status = "review";
@@ -906,8 +939,9 @@ function go(where) {
     case "handover": return finishCall();
     case "costs": S.showCosts = !S.showCosts; return render();
     case "log": S.showLog = !S.showLog; return render();
+    case "example": return showExample();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
-    case "exitCall": if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
+    case "exitCall": S.example = false; if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
     case "restart": {
       const b = $("#restartBtn");
       if (!S.restartArm) { S.restartArm = true; b.textContent = "Tap again to restart"; setTimeout(() => { S.restartArm = false; const n = $("#restartBtn"); if (n) n.textContent = "↺ Restart"; }, 3000); return; }
