@@ -379,6 +379,18 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .clockcard .clockbox { position: relative; text-align: left; min-width: 0; }
 .clockcard .clock { font-size: 44px; text-align: left; }
 .clockcard .flash { position: absolute; left: 0; top: 0; right: auto; bottom: auto; min-height: 0; margin: 0; min-width: 100%; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); font-size: 11px; line-height: 15px; }
+.logbtn { margin-top: auto; }
+.logcard { flex: 1; min-height: 0; }
+.logsum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.logsum div { background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.logsum b { display: block; font: 700 20px var(--mono); font-variant-numeric: tabular-nums; }
+.logsum span { font-size: 12px; color: var(--muted); }
+.evs { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+.ev { display: grid; grid-template-columns: 44px 20px 1fr auto; gap: 6px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ev .t { font: 600 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev .c { font: 600 12px var(--mono); color: var(--warn); white-space: nowrap; }
+.ev-say .x { color: var(--muted); }
+.ev-act .x { font-weight: 600; }
 </style>
 
 <div class="wrap">
@@ -628,6 +640,14 @@ function homeView() {
     ${cur ? "" : `<div class="card"><b>🎉 All scenarios done.</b><p class="small">Your training officer will send feedback on each one.</p></div>`}
     <div class="row small"><button class="linkish" data-go="intro">❔ How it works</button></div>`;
 }
+function logCard(k) {
+  const acts = k.events.filter((e) => e.kind === "act"), spent = acts.reduce((n, e) => n + e.cost, 0);
+  const icon = { dispatch: "📻", say: "🗣️", act: "⏱️", handover: "🏥" };
+  const rows = k.events.slice().reverse().map((e) => `<li class="ev ev-${e.kind}"><span class="t">${fmt(e.at)}</span><span class="i" aria-hidden="true">${icon[e.kind]}</span><span class="x">${esc(e.text)}</span>${e.kind === "act" ? `<b class="c">${costTxt(e.cost)}</b>` : ""}</li>`).join("");
+  return `<section class="sidecard logcard"><h4>📝 Call log</h4>
+    <div class="logsum"><div><b>${fmt(k.used)}</b><span>on the clock</span></div><div><b>${fmt(spent)}</b><span>spent on ${acts.filter((e) => e.cost).length} actions</span></div></div>
+    <ol class="evs">${rows}</ol></section>`;
+}
 function callView() {
   const k = S.call, c = CALLS[k.key], left = k.limit - k.used, cls = left < 0 ? "over" : left < 180 ? "low" : "";
   const step = c.coach ? c.coachSteps.find((s) => s.need === "end" || !k.did[s.need]) : null;
@@ -647,7 +667,8 @@ function callView() {
       </section>
       <aside class="side">
         <section class="sidecard clockcard"><div class="clockbox"><div class="clock ${cls}" id="clock"><small>${left < 0 ? "Over time" : "Time left"}</small>${fmt(left)}</div><div class="flash" id="flash" aria-live="polite"></div></div><button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button></section>
-        <section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>
+        ${S.showLog ? logCard(k) : `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
+        <button class="btn ${S.showLog ? "" : "ghost"} wide logbtn" data-go="log" aria-expanded="${!!S.showLog}">${S.showLog ? "📋 Back to chart" : `📝 Call log · ${k.events.length}`}</button>
       </aside>
     </div></div>`;
 }
@@ -656,12 +677,14 @@ const CHATTER = { training: ["The coach: \"He's tough, he'll be fine. Right?\"",
 function handleSay(text) {
   const k = S.call, c = CALLS[k.key], low = text.toLowerCase();
   k.log.push({ who: "me", text }); const from = k.log.length;
+  k.events.push({ at: k.used, kind: "say", text });
   queueMicrotask(() => speakLines(k.log.slice(from).filter((m) => m.who !== "me")));
-  if (HANDOVER.test(text)) { k.log.push({ who: "scene", text: "The nurse takes your report and the patient. Call ended." }); render(); return setTimeout(finishCall, 900); }
+  if (HANDOVER.test(text)) { k.events.push({ at: k.used, kind: "handover", text: "Handover given, call ended" }); k.log.push({ who: "scene", text: "The nurse takes your report and the patient. Call ended." }); render(); return setTimeout(finishCall, 900); }
   const hits = c.actions.filter((a) => !(a.cost && k.did[a.id]) && a.kw.some((w) => new RegExp(w, "i").test(low)));
   if (!hits.length) { const list = CHATTER[k.key]; k.log.push({ who: "scene", text: list[(k.log.length >> 1) % list.length] }); return render(); }
   let total = 0, names = [];
   hits.forEach((a) => {
+    k.events.push({ at: k.used, kind: "act", text: a.label, cost: a.cost });
     k.used += a.cost; total += a.cost; if (a.cost) names.push(a.label); k.did[a.id] = true;
     if (!(a.id in k.at)) { k.at[a.id] = k.used; k.order.push(a.id); if (a.chart) k.chart.push(...(Array.isArray(a.chart[0]) ? a.chart : [a.chart])); }
     k.log.push({ who: "scene", text: a.reply, cost: a.cost });
@@ -804,7 +827,8 @@ function reviewView() {
 
 /* ---------- Behaviour ---------- */
 function startCall(key) {
-  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
+  S.showLog = false;
+  S.call = { key, limit: CALLS[key].limit, used: 0, did: {}, at: {}, order: [], chart: [], events: [{ at: 0, kind: "dispatch", text: "Dispatched" }], monitor: false, done: false, log: [{ who: "radio", text: CALLS[key].dispatch }, { who: "scene", text: CALLS[key].arrival }] };
   S.tScreen = "call"; S.showCosts = false; clearInterval(tick);
   speakLines(S.call.log);
   tick = setInterval(() => {
@@ -835,7 +859,7 @@ function finishCall() {
   chest().used = k.used; chest().status = "review"; S.sel = current() ? current().id : "chest"; S.tScreen = "questions"; render();
 }
 function sampleRun() {
-  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [] };
+  S.call = { key: "chest", limit: 1200, used: 1335, done: true, monitor: true, log: [], did: {}, at: {}, order: [], chart: [], events: [] };
   [["routine", 15], ["ask", 60], ["monitor", 140], ["o2", 200], ["iv", 340], ["ntg", 420], ["bp", 500], ["ecg", 720], ["asa", 800], ["move", 1300]].forEach(([a, t]) => { S.call.did[a] = true; S.call.at[a] = t; S.call.order.push(a); });
   S.answers = ["Looked like a heart attack, he was pale and sweaty with crushing pain.", "I wanted him comfortable fast so I did oxygen and the IV, then the 12-lead.", "Around 12 minutes. It showed an inferior MI so I knew he needed the cath lab.", "The closest hospital with a cath lab.", "Stop the nitro, lay him flat, fluids, and keep watching his pressure."];
   S.draft = makeDraft(); S.edits = {}; S.reasons = {}; S.note = ""; chest().status = "review";
@@ -881,6 +905,7 @@ function go(where) {
     case "startChest": return startCall("chest");
     case "handover": return finishCall();
     case "costs": S.showCosts = !S.showCosts; return render();
+    case "log": S.showLog = !S.showLog; return render();
     case "voice": S.voice = !S.voice; if (!S.voice && TTS) TTS.stop(); return render();
     case "exitCall": if (TTS) TTS.stop(); S.call.done = true; clearInterval(tick); S.tScreen = "home"; return render();
     case "restart": {
