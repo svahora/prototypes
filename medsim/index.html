@@ -525,6 +525,7 @@ a.topbtn { text-decoration: none; display: inline-flex; align-items: center; }
 .recsec .reccard > p { flex-basis: 100%; margin: 0; }
 .revised { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
 .newqa { border-color: var(--accent); background: var(--accent-soft); }
+.clockcard .clock:empty { display: none; }
 </style>
 
 <div class="wrap">
@@ -566,7 +567,7 @@ const S = {
 const CALLS = {
   training: {
     title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 180, coach: true,
-    hospital: "You arrive at the emergency department. A nurse meets you at the door, ready for your report.",
+    hospital: "You arrive at the emergency department. A nurse meets you at the door: \"Hi, I've got him. What have you got?\"",
     photo: { src: "photos/practice.svg", alt: "A boy in a blue jersey sitting on a school soccer field holding his right ankle, his coach standing beside him." },
     dispatch: "Medic 4, Priority 3. 15-year-old boy, ankle injury at the school field. Conscious and breathing.",
     arrival: "You arrive at the field. A coach waves you over. The boy is sitting on the grass holding his right ankle.",
@@ -590,7 +591,7 @@ const CALLS = {
   },
   chest: {
     title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 900,
-    hospital: "You arrive at the emergency department of the hospital with the cath lab. The nurse meets you at the door, ready for your report.",
+    hospital: "You arrive at the emergency department of the hospital with the cath lab. The nurse meets you at the stretcher: \"Okay, what have you got?\"",
     photo: { src: "photos/chest.jpg", alt: "A man on a sofa with a fist pressed to his chest, his wife beside him; a lawnmower left mid-lawn outside and a pill bottle on the table." },
     dispatch: "Medic 4, Priority 1. 58-year-old man with chest pain. Conscious and breathing.",
     arrival: "His wife, Linda, meets you at the door. He's sitting on the couch, pale and sweaty, a hand on his chest.",
@@ -847,7 +848,7 @@ function arrive(k, early) {
   k.log.push({ who: "scene", text: CALLS[k.key].hospital });
 }
 function clockHTML(k) {
-  if (k.phase === "hospital") return `<small>At the hospital</small><span class="hosp">Give your handoff report</span>`;
+  if (k.phase === "hospital") return "";
   if (k.phase === "transport") return `<small>Arriving in</small>${fmt(Math.max(0, transLeft(k)))}`;
   return `<small>Time on scene</small>${fmt(k.used)}`;
 }
@@ -870,10 +871,10 @@ function callView() {
         <div class="log" id="log">${k.log.map((m, i) => `${i === 1 && c.photo ? `<figure class="scene"><img src="${c.photo.src}" alt="${esc(c.photo.alt)}"><figcaption>On scene</figcaption></figure>` : ""}<div class="msg ${m.who}">${m.who === "radio" ? `<span class="from">📻 Station · Dispatch</span>` : ""}${esc(m.text)}${m.cost ? `<span class="cost">${costTxt(m.cost)}</span>` : ""}</div>`).join("")}</div>
         ${step && !S.example ? `<div class="coach bottom"><b>🎓 Coach</b><span>${esc(step.text)}</span></div>` : ""}
         ${S.example ? `<div class="exfoot"><span>👀 Example of a completed call. Open the call log to see every step and its time cost.</span><button class="btn" data-go="exitCall">Back to scenarios</button></div>` : ""}
-        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do. At the hospital, give your handoff report to end the call." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
+        <form class="say${DICT ? " voicefirst" : ""}" id="sayForm" ${S.example ? "hidden" : ""}><input id="sayInput" placeholder="${DICT ? "Or type" : "Type"} what you say or do." autocomplete="off" aria-label="What you say or do"><button class="btn${DICT ? " ghost sendsm" : ""}" type="submit">Send</button>${DICT ? `<button type="button" class="btn micbtn${S.listening ? " on" : ""}" id="micBtn" aria-label="${S.listening ? "Stop and send" : "Speak"}">${S.listening ? "⏹️ Stop &amp; send" : "🎙️ Speak"}</button>` : ""}</form>
       </section>
       <aside class="side">
-        <section class="sidecard clockcard"><ol class="phases">${PHASES.map(([id, name], i) => { const idx = PHASES.findIndex((x) => x[0] === k.phase); return `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"><span>${i < idx ? "✓" : i + 1}</span>${name}</li>`; }).join("")}</ol>
+        <section class="sidecard clockcard">
           <div class="clockrow"><div class="clockbox"><div class="clock ${clockCls(k)}" id="clock">${clockHTML(k)}</div><div class="flash" id="flash" aria-live="polite"></div>${k.phase === "transport" && !S.example ? `<button class="demo" data-go="arrive">⏩ Skip to arrival</button>` : ""}${c.coach || S.example || k.phase !== "scene" ? "" : `<button class="demo" data-go="skip">Demo: jump 5 min</button>`}</div>${S.example ? "" : `<button class="btn ghost restartbtn" id="restartBtn" data-go="restart">↺ Restart</button>`}</div></section>
         ${vitalsCard(k) + `<section class="sidecard"><h4>📋 Chart</h4><div class="chartrows">${chart.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join("")}</div></section>`}
       </aside>
