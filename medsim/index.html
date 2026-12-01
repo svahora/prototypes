@@ -60,14 +60,13 @@ button { cursor: pointer; }
 .rectime.big { font: 700 40px/1 var(--mono); font-variant-numeric: tabular-nums; text-align: center; padding: 4px 0; }
 .txcard { flex: 1; min-height: 220px; }
 .txcard textarea { flex: 1; min-height: 180px; resize: none; }
-.fbfinale { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 10px; padding: 22px 24px; border-radius: 18px; border: 1.5px solid var(--accent); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%); box-shadow: 0 10px 28px rgb(0 0 0 / .18); }
-.fbfinale h3 { margin: 0; font: 700 24px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+.fbdivider { border: 0; border-top: 1px solid var(--line); margin: 14px 0 4px; }
+.fbfinale { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.fbfinale h3 { margin: 0; font: 700 22px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
 .fbfinale p { margin: 0; max-width: 560px; }
-.fbicon { width: 64px; height: 64px; flex: none; border-radius: 18px; display: grid; place-items: center; font-size: 32px; background: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); }
+.fbicon { width: 56px; height: 56px; flex: none; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: var(--sunk); border: 1px solid var(--line); }
 .fbmeta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .fbcta .btn { padding: 12px 18px; font-size: 15px; }
-.fbfinale.released { border-color: var(--ok); background: linear-gradient(135deg, var(--ok-soft), var(--surface) 70%); }
-.fbfinale.released .fbicon { background: var(--ok-soft); box-shadow: none; }
 .exend { display: flex; justify-content: flex-end; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
 .donewrap { max-width: 860px; margin: 0 auto; padding: 48px 28px; display: flex; flex-direction: column; gap: 22px; }
 .donehead { display: flex; gap: 18px; align-items: flex-start; }
@@ -1177,7 +1176,7 @@ function oChecklist() {
   const sent = DAY.filter((d) => S.o.done[d.id]).length;
   const fbCard = `<section class="fbfinale ${S.o.fb === "ready" ? "ready" : ""} ${S.o.released ? "released" : ""}">
       <span class="fbicon" aria-hidden="true">${S.o.released ? "✅" : "✨"}</span>
-      <div class="grow stack" style="gap:6px"><p class="eyebrow">Last step</p><h3>Feedback and evaluation</h3>
+      <div class="grow stack" style="gap:6px"><h3>Feedback and evaluation</h3>
         <p class="small">${S.o.released ? "Released to Trainee A." : S.o.fb === "ready" ? "Feedback on all 3 calls is ready. Check it, correct anything off, then release it to the trainee." : "Medic Sim writes feedback from the calls and your Q&As. You check it before the trainee sees anything."}</p>
         <div class="fbmeta"><span>📞 3 calls</span><span>🎙️ ${sent} of ${DAY.length} Q&As${sent < DAY.length && S.o.fb !== "ready" ? " (works now, missing ones are left out)" : ""}</span></div></div>
       <div class="fbcta">${S.o.fb === "ready" ? `<button class="btn" data-ostep="4">📝 Open feedback →</button>` : `<button class="btn" data-ofb="1" ${S.o.fb === "generating" ? "disabled" : ""}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>`}</div>
@@ -1188,6 +1187,7 @@ function oChecklist() {
         <svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-bg" cx="40" cy="40" r="34"/><circle class="ring-fg" cx="40" cy="40" r="34" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${((1 - done / total) * C).toFixed(1)}"/></svg>
         <div class="ring-t"><b>${done}/${total}</b><span>completed</span></div></div></div>
     <ol class="checks">${DAY.map(row).join("")}</ol>
+    <hr class="fbdivider">
     ${fbCard}`;
 }
 function oStepper() {
