@@ -1183,7 +1183,7 @@ function oFeedback() {
         <div><b class="small">What the Q&A showed</b>${inBasis(d.id) && S.o.done[d.id] ? `<ul class="list small">${d.qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small muted">No Q&A in this version yet.</p>`}</div></div>
       ${S.o.qaAdded && S.o.qaAdded.includes(d.id) ? `<div class="revised"><span class="pill p-ok">Updated with new Q&A</span></div>` : ""}${revBlock(d.id)}
       ${evRow(d.id)}</section>`).join("")}
-    <section class="fcard overall"><h3>Across today</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${revBlock("day")}
+    <section class="fcard overall"><h3>Summary</h3><ul class="list">${DAY_OVERALL.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${revBlock("day")}
       ${timeFlags().length ? `<div class="tflags"><b class="small">⏱️ Time flags · more than 25% off your suggested times</b><ul class="list small">${timeFlags().map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}${evRow("day")}</section>
     <p class="err" id="evErr" hidden>Pick what's wrong for each piece marked "Needs work".</p>
     <div class="ofoot"><span>${rated} of ${DAY.length + 1} rated</span>
