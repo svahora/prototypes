@@ -644,7 +644,7 @@ const S = {
 
 const CALLS = {
   training: {
-    title: "Practice run", sub: "Scenario 1 of 4 · coached", limit: 180, coach: true,
+    title: "Practice run", sub: "Coached", limit: 180, coach: true,
     outcome: "The nurse has your patient. Ankle splinted, foot pulse strong.",
     hospital: "You arrive at the emergency department. A nurse meets you at the door: \"Hi, I've got him. What have you got?\"",
     photo: { src: "photos/practice.svg", alt: "A boy in a blue jersey sitting on a school soccer field holding his right ankle, his coach standing beside him." },
@@ -669,7 +669,7 @@ const CALLS = {
     ],
   },
   chest: {
-    title: "Chest pain", sub: "58-year-old man · Scenario 2 of 4", limit: 900,
+    title: "Chest pain", sub: "58-year-old man", limit: 900,
     outcome: "Your patient is with the cath lab team.",
     hospital: "You arrive at the emergency department of the hospital with the cath lab. The nurse meets you at the stretcher: \"Okay, what have you got?\"",
     photo: { src: "photos/chest.jpg", alt: "A man on a sofa with a fist pressed to his chest, his wife beside him; a lawnmower left mid-lawn outside and a pill bottle on the table." },
@@ -822,16 +822,16 @@ function render() {
 
 /* ---------- Trainee ---------- */
 function traineeRail() {
-  const cleared = S.calls.filter((c) => !c.practice && c.status !== "new").length, c = chest();
+  const cleared = S.calls.filter((c) => !c.practice && c.status !== "new").length, scored = S.calls.filter((c) => !c.practice).length, c = chest();
   return `<aside class="rail">
     <div><p class="eyebrow">Trainee A</p><b style="font:600 20px var(--display);text-transform:uppercase;letter-spacing:.03em">Your calls</b></div>
     <nav class="stack" style="gap:4px">
-      <button class="navbtn" data-go="home">Scenarios <span class="pill p-info">${cleared}/3</span></button>
+      <button class="navbtn" data-go="home">Scenarios <span class="pill p-info">${cleared}/${scored}</span></button>
       ${c.status === "review" ? `<button class="navbtn" data-go="sent" aria-current="${S.tScreen === "sent"}">Chest pain <span class="pill p-info">Under review</span></button>` : ""}
       ${c.status === "ready" || c.status === "released" ? `<button class="navbtn" data-go="feedback" aria-current="${S.tScreen === "feedback"}">Chest pain <span class="pill p-ok">Feedback</span></button>` : ""}
     </nav>
     <div class="stat"><strong>${S.streak}</strong><span class="small muted">Routine streak: calls in a row with the full routine said</span></div>
-    <div class="stat"><strong>${cleared}/3</strong><span class="small muted">Scenarios complete</span></div>
+    <div class="stat"><strong>${cleared}/${scored}</strong><span class="small muted">Scenarios complete</span></div>
   </aside>`;
 }
 const TILES = [
@@ -971,7 +971,7 @@ function callView() {
   const costs = TIME_COSTS.map((grp) => `<li class="cg">${grp.g}</li>` + grp.items.map(([, label, sec]) => `<li><span>${label}</span><b>${fmt(sec)}</b></li>`).join("")).join("");
   return `<div class="callwrap">
     <div class="callbar">
-      <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)}</small></div></div>
+      <div class="cb-l"><button class="barbtn" data-go="exitCall">← Scenarios</button><div class="title">${esc(c.title)}<small>${esc(c.sub)} · Scenario ${S.calls.findIndex((x) => x.id === k.key) + 1} of ${S.calls.length}</small></div></div>
     </div>
     <div class="playgrid">
       <section class="convo" aria-label="Conversation">
@@ -1187,7 +1187,7 @@ function addXP(k, n, key) {
   toast(after > before ? `🎉 ${AIS[k][0].slice(3)} reached level ${after + 1}` : `+${n} XP · ${AIS[k][0].slice(3)}`);
 }
 const TRAINEES = [
-  { name: "Trainee A", ini: "A", sub: "3 calls today · practice done", pill: ["p-ok", "Review ready"], open: true, link: "medicsim.app/join/a7k2qp" },
+  { name: "Trainee A", ini: "A", sub: `${DAY.length} calls today · practice done`, pill: ["p-ok", "Review ready"], open: true, link: "medicsim.app/join/a7k2qp" },
   { name: "Trainee B", ini: "B", sub: "Practice run only", pill: ["p-info", "In progress"], link: "medicsim.app/join/b3x9mw" },
   { name: "Trainee C", ini: "C", sub: "Hasn't started", pill: ["p-dim", "Not started"], link: "medicsim.app/join/c8r4tz" },
 ];
@@ -1227,8 +1227,8 @@ function oChecklist() {
   const fbCard = `<section class="fbfinale ${S.o.fb === "ready" ? "ready" : ""} ${S.o.released ? "released" : ""}">
       <span class="fbicon" aria-hidden="true">${S.o.released ? "✅" : "✨"}</span>
       <div class="grow stack" style="gap:6px"><h3>Feedback and evaluation</h3>
-        <p class="small">${S.o.released ? "Released to Trainee A." : S.o.fb === "ready" ? "Feedback on all 3 calls is ready. Check it, correct anything off, then release it to the trainee." : "Medic Sim writes feedback from the calls and your Q&As. You check it before the trainee sees anything."}</p>
-        <div class="fbmeta"><span>📞 3 calls</span><span>🎙️ ${sent} of ${DAY.length} Q&As${sent < DAY.length && S.o.fb !== "ready" ? " (works now, missing ones are left out)" : ""}</span></div></div>
+        <p class="small">${S.o.released ? "Released to Trainee A." : S.o.fb === "ready" ? "Feedback on today's calls is ready. Check it, correct anything off, then release it to the trainee." : "Medic Sim writes feedback from the calls and your Q&As. You check it before the trainee sees anything."}</p>
+        <div class="fbmeta"><span>📞 ${DAY.length} calls</span><span>🎙️ ${sent} of ${DAY.length} Q&As${sent < DAY.length && S.o.fb !== "ready" ? " (works now, missing ones are left out)" : ""}</span></div></div>
       <div class="fbcta">${S.o.fb === "ready" ? `<button class="btn" data-ostep="4">📝 Open feedback →</button>` : `<button class="btn" data-ofb="1" ${S.o.fb === "generating" ? "disabled" : ""}>${S.o.fb === "generating" ? "Generating…" : "✨ Generate feedback"}</button>`}</div>
     </section>`;
   return `<div><button class="btn ghost topbtn backbtn" data-oscreen="list">← All trainees</button></div>
@@ -1302,7 +1302,7 @@ function oFeedback() {
   const fresh = DAY.filter((d) => S.o.done[d.id] && !inBasis(d.id)), missing = DAY.filter((d) => !S.o.done[d.id]);
   const rated = Object.keys(S.o.ev).length;
   return `<div><button class="btn ghost topbtn backbtn" data-oscreen="trainee">← Q&A checklist</button></div>
-    <div class="row"><div class="grow"><p class="eyebrow">Trainee A · from 3 calls and 3 Q&As</p><h2>Feedback and evaluation</h2>
+    <div class="row"><div class="grow"><p class="eyebrow">Trainee A · from ${DAY.length} calls and ${DAY.filter((d) => S.o.done[d.id] && inBasis(d.id)).length} Q&As</p><h2>Feedback and evaluation</h2>
       <p class="muted">Check each piece. Your ratings and corrections train how Medic Sim writes feedback.</p></div><span class="pill p-dim">AI feedback</span></div>
     ${fresh.length ? `<div class="card newqa"><div class="row"><div class="grow"><b>🎙️ New Q&A available</b><p class="small">${fresh.map((d) => d.title).join(", ")} ${fresh.length === 1 ? "has a Q&A" : "have Q&As"} recorded after this feedback was made.</p></div><button class="btn" data-newqa="1">↻ Update with new Q&A</button></div></div>` : ""}
     ${missing.length ? `<div class="card"><b>Some Q&As aren't in yet.</b><p class="small">This feedback uses the calls only for ${missing.map((d) => d.title).join(", ")}. When those Q&As are sent, you can update it here.</p></div>` : ""}
@@ -1425,7 +1425,7 @@ function splash() {
 function officerMain() {
   if (S.o.screen === "list") return oList();
   if (S.o.screen === "trainee") return oChecklist();
-  if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading 3 calls and ${DAY.filter((d) => S.o.done[d.id]).length} Q&As for Trainee A.</p></div>`;
+  if (S.o.fb === "generating") return `<div class="center"><span class="spinner" aria-hidden="true"></span><h2>Generating feedback</h2><p class="muted">Reading ${DAY.length} calls and ${DAY.filter((d) => S.o.done[d.id]).length} Q&As for Trainee A.</p></div>`;
   return oFeedback();
 }
 function kickoffFeedback() {
