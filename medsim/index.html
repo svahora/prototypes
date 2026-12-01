@@ -58,7 +58,7 @@ button { cursor: pointer; }
 .oqa .convo .log h3 { margin: 0 0 2px; }
 .oqa .side .reccard { background: var(--surface); }
 .rectime.big { font: 700 40px/1 var(--mono); font-variant-numeric: tabular-nums; text-align: center; padding: 4px 0; }
-.txcard { flex: 1; min-height: 220px; }
+.txcard { flex: 1; min-height: 220px; padding: 10px; }
 .txcard textarea { flex: 1; min-height: 180px; resize: none; }
 .fbdivider { border: 0; border-top: 1px solid var(--line); margin: 14px 0 4px; }
 .fbfinale { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
@@ -1122,6 +1122,21 @@ const SAMPLE_QA = {
   sob: "Q: What told you this was fluid and not asthma?\nA: The swollen legs, crackles at the bases, and his wife said he's been sleeping in the chair.\n\nQ: What would have made you start CPAP?\nA: If his sats stayed low on oxygen. I'm not sure of our exact criteria.",
   fall: "Q: What did you check before lifting her?\nA: Her hips and her head. I didn't really ask why she fell.\n\nQ: Why do you think she fell?\nA: She said she got up too fast. I didn't check her blood pressure standing.",
 };
+/* What the trainee did on each call, with times and time costs: the same call log the trainee sees. */
+const logEv = (at, kind, text, cost) => (cost ? { at, kind, text, cost } : { at, kind, text });
+const DAY_LOGS = {
+  chest: { used: 1330, transStart: 400, hospAt: 1300, events: [logEv(0, "dispatch", "Dispatched"), logEv(15, "say", "Scene safe, gloves on."), logEv(40, "say", "Tell me about the pain."),
+    logEv(70, "say", "Any allergies or medicines? Any erectile dysfunction drugs?"), logEv(95, "act", "Monitor and pulse ox", 60), logEv(155, "act", "Blood pressure", 60),
+    logEv(285, "act", "12-lead: ST elevation II, III, aVF", 180), logEv(300, "act", "Aspirin", 60), logEv(340, "act", "Stretcher to the truck", 120), logEv(400, "phase", "Left scene, transport started"),
+    logEv(520, "act", "Nitroglycerin", 60), logEv(640, "act", "IV, left forearm", 120), logEv(1300, "phase", "Arrived at the hospital"), logEv(1330, "handover", "Handover given, call ended")] },
+  sob: { used: 1290, transStart: 545, hospAt: 1265, events: [logEv(0, "dispatch", "Dispatched"), logEv(20, "say", "Scene safe, gloves on."), logEv(45, "say", "Let's sit you up."),
+    logEv(60, "act", "Monitor and pulse ox", 60), logEv(130, "act", "Blood pressure", 60), logEv(200, "act", "Blood glucose", 60), logEv(270, "say", "When did the breathing get worse? Any heart problems?"),
+    logEv(330, "say", "What medicines do you take?"), logEv(400, "say", "Have you been sleeping in the chair?"), logEv(460, "act", "Oxygen", 30), logEv(485, "act", "Stretcher to the truck", 120),
+    logEv(545, "phase", "Left scene, transport started"), logEv(640, "act", "Lung sounds: crackles at the bases", 60), logEv(1265, "phase", "Arrived at the hospital"), logEv(1290, "handover", "Handover given, call ended")] },
+  fall: { used: 830, transStart: 440, hospAt: 810, events: [logEv(0, "dispatch", "Dispatched"), logEv(15, "say", "Scene safe, gloves on."), logEv(35, "say", "Are you hurt anywhere?"),
+    logEv(60, "act", "Focused exam: hips, head and neck", 60), logEv(130, "say", "Did you hit your head?"), logEv(200, "act", "Monitor and pulse ox", 60), logEv(270, "act", "Blood pressure, lying down", 60),
+    logEv(320, "act", "Stretcher to the truck", 120), logEv(440, "phase", "Left scene, transport started"), logEv(810, "phase", "Arrived at the hospital"), logEv(830, "handover", "Handover given, call ended")] },
+};
 const QREASONS = ["Not relevant", "Already clear from the call", "Leading", "Clinically off", "Too long", "Other"];
 const FREASONS = ["Inaccurate", "Missed something", "Too harsh", "Too soft", "Not actionable", "Other"];
 S.o = { qrn: {}, ver: {}, rev: {}, basis: null, qaAdded: [], screen: "list", xp: { q: 410, f: 230 }, awarded: {}, step: 1, q: {}, qr: {}, custom: {}, asked: {}, rec: {}, recId: null, done: {}, ev: {}, er: {}, en: {}, sent: false, released: false };
@@ -1226,7 +1241,9 @@ function oRound(d) {
           : `<button class="btn wide ${r.state === "rec" ? "stopbtn" : ""}" data-rec="${d.id}">${r.state === "rec" ? "■ Stop recording" : "● Start Q&A recording"}</button>`}
           <p class="small muted">${r.state === "done" ? "Check the transcript, then send." : `Tell the trainee you're recording. ${DICT ? "Your mic writes the conversation out." : "In this prototype a sample transcript appears when you stop."}`}</p>
         </section>
-        <section class="sidecard txcard"><h4>📝 Transcript</h4><textarea data-qa="${d.id}" aria-label="Transcript" placeholder="The conversation shows up here while you record. Edit it if needed.">${esc(r.text)}</textarea></section>
+        <div class="seg sidetabs" role="group" aria-label="Show"><button data-oside="tx" aria-pressed="${S.o.side !== "log"}">📝 Transcript</button><button data-oside="log" aria-pressed="${S.o.side === "log"}">📋 Call log</button></div>
+        ${S.o.side === "log" ? `<section class="sidecard sidelog"><h4>📋 ${d.title} call log</h4>${logCard(DAY_LOGS[d.id])}</section>`
+          : `<section class="sidecard txcard"><textarea data-qa="${d.id}" aria-label="Transcript" placeholder="The conversation shows up here while you record. Edit it if needed.">${esc(r.text)}</textarea></section>`}
       </aside>
     </div></div>`;
 }
@@ -1406,6 +1423,7 @@ function bindOfficer() {
   document.querySelectorAll("[data-oscreen]").forEach((b) => (b.onclick = () => { S.o.screen = b.dataset.oscreen; render(); }));
   document.querySelectorAll("form.addq").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return; (S.o.custom[f.dataset.round] = S.o.custom[f.dataset.round] || []).push(v); render(); addXP("q", 15); }));
   document.querySelectorAll("[data-asked]").forEach((c) => (c.onchange = () => { S.o.asked[c.dataset.asked] = c.checked; }));
+  document.querySelectorAll("[data-oside]").forEach((b) => (b.onclick = () => { S.o.side = b.dataset.oside; render(); }));
   const rb = document.querySelector("[data-rec]"); if (rb) rb.onclick = () => toggleRec(rb.dataset.rec);
   const qt = document.querySelector("[data-qa]"); if (qt) qt.oninput = () => { const r = recOf(qt.dataset.qa); r.text = qt.value; const fb = document.querySelector("[data-ofinish]"); if (fb) fb.disabled = !qt.value.trim() || r.state === "rec"; };
   const fb = document.querySelector("[data-ofinish]"); if (fb) fb.onclick = () => { S.o.done[fb.dataset.ofinish] = true; toast("Q&A sent to Medic Sim"); if (allDone()) { S.o.screen = "review"; return kickoffFeedback(); } S.o.screen = "trainee"; render(); };
