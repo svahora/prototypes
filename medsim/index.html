@@ -282,7 +282,7 @@ textarea { width: 100%; min-height: 140px; border: 1px solid var(--line); backgr
 .all p { margin-top: 6px; }
 .introwrap { min-height: 680px; display: flex; flex-direction: column; }
 .introwrap .center { width: 100%; }
-.cta { margin-top: auto; display: flex; justify-content: flex-end; padding: 24px 32px; border-top: 1px solid var(--line); }
+.cta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding: 24px 32px; border-top: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tiles.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 520px) { .tiles, .tiles.three { grid-template-columns: 1fr; } }
@@ -842,9 +842,9 @@ const TILES = [
 const tiles = (list) => `<div class="tiles${list.length === 3 ? " three" : ""}">${list.map(([e, t, d]) => `<div class="tile"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}</div>`;
 function intro() {
   const fresh = S.calls.every((c) => c.status === "new");
-  return `<div><a class="btn ghost topbtn backbtn" href="#">← Back</a></div><p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(TILES)}
-    </div><div class="cta">${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
+    </div><div class="cta"><a class="btn ghost backbtn" href="#">← Back</a>${fresh ? `<button class="btn" data-go="home">▶️ Start scenario training</button>` : `<button class="btn" data-go="home">▶️ Start scenario training</button>`}`;
 }
 /* Officer's welcome, the same shape as the trainee's. */
 const O_TILES = [
@@ -853,9 +853,9 @@ const O_TILES = [
   ["🧠", "It learns from you", "Your approvals and ratings make the next suggestions better."],
 ];
 function oIntro() {
-  return `<div><a class="btn ghost topbtn backbtn" href="#">← Back</a></div><p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
+  return `<p class="eyebrow">🚑 Trumbull, CT</p><h2>👋 Welcome to Medic Sim</h2>
     ${tiles(O_TILES)}
-    </div><div class="cta"><button class="btn" data-oscreen="list">📋 See your trainees</button>`;
+    </div><div class="cta"><a class="btn ghost backbtn" href="#">← Back</a><button class="btn" data-oscreen="list">📋 See your trainees</button>`;
 }
 function trained() {
   return `<p class="eyebrow">🎓 Training complete</p><h2>You know the controls.</h2>
